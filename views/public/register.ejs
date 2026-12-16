@@ -1,0 +1,56 @@
+<%- include('../partials/header') %>
+
+<section class="hero" style="padding: 32px 24px;">
+  <h1>Church Member &amp; Visitor Registration</h1>
+  <p>Register your household details with the Bethel SDA Church Kyanja Clerk so we can stay connected and support your spiritual journey.</p>
+</section>
+
+<% if (registered) { %>
+  <div class="alert">
+    Welcome to the Bethel SDA Church Kyanja directory! Your details have been safely recorded.
+  </div>
+<% } %>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+  <form action="/register" method="POST">
+    <div class="form-group">
+      <label>Full Name *</label>
+      <input type="text" name="full_name" placeholder="e.g., Sarah Namukasa" required />
+    </div>
+
+    <div class="form-group">
+      <label>Gender *</label>
+      <select name="gender" required>
+        <option value="Female">Female</option>
+        <option value="Male">Male</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Primary Phone Number *</label>
+      <input type="tel" name="phone" placeholder="e.g., 0772123456" required />
+    </div>
+
+    <div class="form-group">
+      <label>WhatsApp Number (if different)</label>
+      <input type="tel" name="whatsapp" placeholder="e.g., 256772123456" />
+    </div>
+
+    <div class="form-group">
+      <label>Residence / Village / Zone in Kyanja</label>
+      <input type="text" name="residence" placeholder="e.g., Kyanja Central / Kungu / Walufumbe" />
+    </div>
+
+    <div class="form-group">
+      <label>Are you a baptized Seventh-day Adventist?</label>
+      <select name="baptized">
+        <option value="yes">Yes — Baptized SDA Member</option>
+        <option value="no">No — Visitor / Seeking Bible Study</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn" style="width: 100%;">Complete Registration</button>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>

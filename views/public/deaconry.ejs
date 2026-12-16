@@ -1,0 +1,53 @@
+<%- include('../partials/header') %>
+
+<section class="hero" style="padding: 36px 24px;">
+  <h1>Deaconry Department</h1>
+  <p>Serving the congregation in reverence, hospitality, church care, and Sabbath ordinance support.</p>
+</section>
+
+<h2 class="section-title">Active Deacons &amp; Deaconesses On Duty This Week</h2>
+<% if (activeDuty.length === 0) { %>
+  <div class="card"><p>No deacons or deaconesses are currently marked on duty for this week.</p></div>
+<% } else { %>
+  <div class="grid">
+    <% activeDuty.forEach(member => { %>
+      <div class="card duty-card">
+        <span class="badge badge-duty">ON DUTY THIS SABBATH</span>
+        <img class="avatar" src="<%= member.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(member.full_name) + '&background=d4a017&color=111' %>" alt="<%= member.full_name %>" />
+        <h3><%= member.full_name %></h3>
+        <p style="color: var(--muted);"><%= member.deaconry_role || (member.gender === 'Female' ? 'Deaconess' : 'Deacon') %></p>
+        <% if (member.bio) { %>
+          <p style="margin-top: 6px; font-size: 0.9rem;"><%= member.bio %></p>
+        <% } %>
+        <p style="margin-top: 8px;"><strong>Phone:</strong> <a href="tel:<%= member.phone %>"><%= member.phone %></a></p>
+        <% if (member.whatsapp) { %>
+          <a class="btn btn-sm btn-gold" style="margin-top: 10px;" target="_blank" href="https://wa.me/<%= member.whatsapp.replace(/[^0-9]/g, '') %>">WhatsApp On-Duty</a>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<h2 class="section-title">All Deacons &amp; Deaconesses</h2>
+<% if (allDeaconry.length === 0) { %>
+  <div class="card"><p>No deaconry members registered yet.</p></div>
+<% } else { %>
+  <div class="grid">
+    <% allDeaconry.forEach(member => { %>
+      <div class="card">
+        <span class="badge"><%= member.deaconry_role || (member.gender === 'Female' ? 'Deaconess' : 'Deacon') %></span>
+        <img class="avatar" src="<%= member.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(member.full_name) + '&background=1b6ca8&color=fff' %>" alt="<%= member.full_name %>" />
+        <h3><%= member.full_name %></h3>
+        <% if (member.bio) { %>
+          <p style="margin-top: 6px; font-size: 0.9rem;"><%= member.bio %></p>
+        <% } %>
+        <p style="margin-top: 8px;"><strong>Phone:</strong> <a href="tel:<%= member.phone %>"><%= member.phone %></a></p>
+        <% if (member.whatsapp) { %>
+          <a class="btn btn-sm" style="margin-top: 10px;" target="_blank" href="https://wa.me/<%= member.whatsapp.replace(/[^0-9]/g, '') %>">WhatsApp</a>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,66 @@
+<%- include('../partials/header') %>
+
+<section class="hero" style="padding: 36px 24px;">
+  <h1>About Bethel SDA Church Kyanja</h1>
+  <p>Proclaiming the everlasting gospel of Jesus Christ in Kyanja and surrounding communities through worship, fellowship, and service.</p>
+  <a class="btn btn-gold btn-sm" target="_blank" href="https://wa.me/<%= (settings && settings.pastor_whatsapp) ? settings.pastor_whatsapp : '256700000000' %>">
+    Chat with Us (Pastor WhatsApp)
+  </a>
+</section>
+
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+  <div class="card">
+    <h2 style="color: var(--primary); margin-bottom: 10px;">Our Story &amp; Mission</h2>
+    <p>Bethel Seventh-day Adventist Church Kyanja is a vibrant congregation committed to nurturing spiritual growth, family life, youth mentorship, and community outreach in Kampala.</p>
+    <p style="margin-top: 10px;">Whether you are relocating to Kyanja, visiting for the Sabbath, or searching for a Bible-believing church home, our doors and hearts are open to you.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="color: var(--primary); margin-bottom: 10px;">Church Worship &amp; Fellowship Schedule</h2>
+    <ul style="padding-left: 18px; line-height: 2;">
+      <% (schedule || []).forEach(item => { %>
+        <li><strong><%= item.schedule_day %> (<%= item.time_slot %>):</strong> <%= item.program_title %></li>
+      <% }) %>
+    </ul>
+  </div>
+</div>
+
+<!-- 1. PASTORAL TEAM & CHURCH ELDERS COME FIRST -->
+<h2 class="section-title">Pastoral Team &amp; Church Elders</h2>
+<% if (elders.length === 0) { %>
+  <div class="card"><p>Church Elders directory will appear here once added by the Church Clerk / Admin.</p></div>
+<% } else { %>
+  <div class="grid">
+    <% elders.forEach(elder => { %>
+      <div class="card">
+        <span class="badge"><%= elder.elder_title || 'Church Elder' %></span>
+        <img class="avatar" src="<%= elder.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(elder.full_name) + '&background=0b3954&color=fff' %>" alt="<%= elder.full_name %>" />
+        <h3><%= elder.full_name %></h3>
+        <% if (elder.bio) { %>
+          <p style="margin-top: 6px; font-size: 0.9rem; color: var(--text);"><%= elder.bio %></p>
+        <% } %>
+        <p style="margin-top: 8px;"><strong>Contact:</strong> <a href="tel:<%= elder.phone %>"><%= elder.phone %></a></p>
+        <% if (elder.whatsapp) { %>
+          <a class="btn btn-sm" style="margin-top: 10px;" target="_blank" href="https://wa.me/<%= elder.whatsapp.replace(/[^0-9]/g, '') %>">Message on WhatsApp</a>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<!-- 2. LOCATION COMES BELOW ELDERS -->
+<h2 class="section-title">Find Us in Kyanja, Kampala</h2>
+<div class="card">
+  <p style="margin-bottom: 12px;"><strong>Location:</strong> Bethel Seventh-day Adventist Church, Kyanja, Kampala, Uganda</p>
+  <div style="border-radius: 8px; overflow: hidden; height: 320px;">
+    <iframe
+      src="https://www.google.com/maps?q=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala&output=embed"
+      width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy">
+    </iframe>
+  </div>
+  <a href="https://www.google.com/maps/search/?api=1&query=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala" target="_blank" class="btn btn-gold" style="margin-top: 12px;">
+    Open Directions in Google Maps
+  </a>
+</div>
+
+<%- include('../partials/footer') %>

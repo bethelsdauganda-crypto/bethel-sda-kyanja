@@ -1,0 +1,21 @@
+</main>
+<footer>
+  <p><strong>Bethel Seventh-day Adventist Church — Kyanja, Kampala</strong></p>
+  <p>Tuesday Fellowship: 18:30 – 20:30 | Friday Vespers: 18:30 – 20:30 | Sabbath Worship: 08:30 AM</p>
+
+  <div style="margin: 12px 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
+    <a class="btn btn-gold btn-sm" target="_blank" href="https://wa.me/<%= (settings && settings.pastor_whatsapp) ? settings.pastor_whatsapp : '256700000000' %>?text=<%= encodeURIComponent('Hello Pastor, greetings from Bethel SDA Church Kyanja.') %>">
+      Chat with Us (Pastor WhatsApp)
+    </a>
+  </div>
+
+  <div style="margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;">
+    <a href="<%= (settings && settings.facebook_url) || 'https://facebook.com' %>" target="_blank" style="color: #fff;">Facebook</a>
+    <a href="<%= (settings && settings.youtube_url) || 'https://youtube.com' %>" target="_blank" style="color: #fff;">YouTube</a>
+    <a href="<%= (settings && settings.instagram_url) || 'https://instagram.com' %>" target="_blank" style="color: #fff;">Instagram</a>
+    <a href="<%= (settings && settings.tiktok_url) || 'https://tiktok.com' %>" target="_blank" style="color: #fff;">TikTok</a>
+  </div>
+</footer>
+<script src="/js/app.js"></script>
+</body>
+</html>
