@@ -1,8 +1,10 @@
 <%- include('../partials/header') %>
 
-<div class="card" style="max-width: 420px; margin: 40px auto;">
-  <h2 style="color: var(--primary); margin-bottom: 8px;">Church Leader &amp; Deaconry Login</h2>
-  <p style="color: var(--muted); font-size: 0.92rem; margin-bottom: 18px;">Enter the church administrative passcode to manage weekly deacon duty, departments, tithe reports, and Sabbath attendance.</p>
+<div class="card" style="max-width: 480px; margin: 40px auto;">
+  <h2 style="color: var(--primary); margin-bottom: 6px; text-align: center;">Leader Portal Sign In</h2>
+  <p style="color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; text-align: center;">
+    Select your department portal below and enter its assigned passcode.
+  </p>
 
   <% if (error) { %>
     <div class="alert" style="background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
@@ -12,10 +14,20 @@
 
   <form action="/admin/login" method="POST">
     <div class="form-group">
-      <label>Admin Passcode</label>
-      <input type="password" name="passcode" placeholder="Enter passcode" required />
+      <label>Select Portal *</label>
+      <select name="portal_role" required>
+        <option value="admin">Church Admin / Clerk Portal (Members, Roster, Socials, Schedule)</option>
+        <option value="treasury">Treasury Department (Tithe &amp; Offerings Report Only)</option>
+        <option value="attendance">Deaconry Sabbath Attendance Portal</option>
+      </select>
     </div>
-    <button type="submit" class="btn" style="width: 100%;">Unlock Leader Portal</button>
+
+    <div class="form-group">
+      <label>Department Passcode *</label>
+      <input type="password" name="passcode" placeholder="Enter your portal passcode" required />
+    </div>
+
+    <button type="submit" class="btn btn-gold" style="width: 100%;">Enter Selected Portal</button>
   </form>
 </div>
 

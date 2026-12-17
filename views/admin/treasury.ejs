@@ -1,0 +1,84 @@
+<%- include('../partials/header') %>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
+  <div>
+    <h1 style="color: var(--primary);">Treasury Portal — Tithe &amp; Offerings Report</h1>
+    <p style="color: var(--muted);">Restricted access for Bethel SDA Church Kyanja Treasurers only.</p>
+  </div>
+  <a href="/admin/logout" class="btn btn-danger">Logout</a>
+</div>
+
+<%
+  let sumTrust = 0, sumTithe = 0, sumCombined = 0, sumOther = 0, grandTotal = 0;
+  tithes.forEach(t => {
+    const tithe = Number(t.tithe_amount || 0);
+    const trustRest = Number(t.camp_meeting_offering || 0) + Number(t.thirteenth_sabbath || 0) +
+      Number(t.prime_radio || 0) + Number(t.hope_channel || 0) + Number(t.kireka_hospital || 0);
+    const combined = Number(t.sabbath_school || 0) + Number(t.thanksgiving || 0) + Number(t.divine_offering || 0);
+    const other = Number(t.local_church_building || 0) + Number(t.lunch_offering || 0) +
+      Number(t.social_welfare || 0) + Number(t.camp_meeting_exp || 0) + Number(t.evangelism || 0) +
+      Number(t.other_custom_1_amount || 0) + Number(t.other_custom_2_amount || 0) + Number(t.other_custom_3_amount || 0);
+
+    sumTithe += tithe;
+    sumTrust += (tithe + trustRest);
+    sumCombined += combined;
+    sumOther += other;
+    grandTotal += Number(t.total_amount || 0);
+  });
+%>
+
+<div class="grid" style="margin-bottom: 18px;">
+  <div class="card"><strong>Tithe (10%)</strong><div style="font-size: 1.25rem; color: var(--primary); font-weight: 800;">UGX <%= sumTithe.toLocaleString() %></div></div>
+  <div class="card"><strong>Total Trust Fund</strong><div style="font-size: 1.25rem; color: var(--primary); font-weight: 800;">UGX <%= sumTrust.toLocaleString() %></div></div>
+  <div class="card"><strong>Combined Offerings</strong><div style="font-size: 1.25rem; color: var(--secondary); font-weight: 800;">UGX <%= sumCombined.toLocaleString() %></div></div>
+  <div class="card"><strong>Other Local Offerings</strong><div style="font-size: 1.25rem; color: var(--secondary); font-weight: 800;">UGX <%= sumOther.toLocaleString() %></div></div>
+  <div class="card duty-card"><strong>Grand Total Reported</strong><div style="font-size: 1.25rem; color: var(--secondary); font-weight: 800;">UGX <%= grandTotal.toLocaleString() %></div></div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Member / Family</th>
+        <th>Tithe (10%)</th>
+        <th>Trust Fund</th>
+        <th>Combined</th>
+        <th>Other Offerings</th>
+        <th>Total (UGX)</th>
+        <th>Method &amp; Ref</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (tithes.length === 0) { %>
+        <tr><td colspan="8">No online CUC envelopes submitted yet.</td></tr>
+      <% } %>
+      <% tithes.forEach(t => { %>
+        <%
+          const rowTrust = Number(t.tithe_amount || 0) + Number(t.camp_meeting_offering || 0) + Number(t.thirteenth_sabbath || 0) +
+            Number(t.prime_radio || 0) + Number(t.hope_channel || 0) + Number(t.kireka_hospital || 0);
+          const rowCombined = Number(t.sabbath_school || 0) + Number(t.thanksgiving || 0) + Number(t.divine_offering || 0);
+          const rowOther = Number(t.local_church_building || 0) + Number(t.lunch_offering || 0) +
+            Number(t.social_welfare || 0) + Number(t.camp_meeting_exp || 0) + Number(t.evangelism || 0) +
+            Number(t.other_custom_1_amount || 0) + Number(t.other_custom_2_amount || 0) + Number(t.other_custom_3_amount || 0);
+        %>
+        <tr>
+          <td><%= new Date(t.sabbath_date).toLocaleDateString() %></td>
+          <td>
+            <strong><%= t.donor_name %></strong>
+            <% if (t.family_name) { %><br><small>Family: <%= t.family_name %></small><% } %>
+            <br><small><%= t.donor_phone %></small>
+          </td>
+          <td><%= Number(t.tithe_amount || 0).toLocaleString() %></td>
+          <td><%= rowTrust.toLocaleString() %></td>
+          <td><%= rowCombined.toLocaleString() %></td>
+          <td><%= rowOther.toLocaleString() %></td>
+          <td><strong><%= Number(t.total_amount || 0).toLocaleString() %></strong></td>
+          <td><%= t.payment_method %><br><small><%= t.transaction_ref %></small></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('../partials/footer') %>

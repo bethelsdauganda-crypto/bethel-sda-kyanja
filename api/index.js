@@ -34,9 +34,13 @@ app.use(
   })
 );
 
-function requireAuth(req, res, next) {
-  if (req.session && req.session.isAdmin === true) return next();
-  return res.redirect('/admin/login');
+function requireRole(allowedRoles) {
+  return (req, res, next) => {
+    if (req.session && req.session.role && allowedRoles.includes(req.session.role)) {
+      return next();
+    }
+    return res.redirect('/admin/login');
+  };
 }
 
 function extractDriveFolderId(url) {
@@ -149,7 +153,7 @@ app.post('/tithe', async (req, res) => {
   const b = req.body;
   const num = (v) => Number(v) || 0;
 
-  await supabase.from('tithe_offerings').insert([{
+  const { error } = await supabase.from('tithe_offerings').insert([{
     sabbath_date: b.sabbath_date || new Date().toISOString().split('T')[0],
     donor_name: b.donor_name || 'Anonymous',
     reg_no: b.reg_no || null,
@@ -182,6 +186,10 @@ app.post('/tithe', async (req, res) => {
     transaction_ref: b.transaction_ref || null
   }]);
 
+  if (error) {
+    return res.status(500).send(`Failed to submit envelope: ${error.message}. <a href="/tithe">Back</a>`);
+  }
+
   res.redirect('/tithe?submitted=1');
 });
 
@@ -213,39 +221,53 @@ app.get('/register', async (req, res) => {
 
 app.post('/register', async (req, res) => {
   const { full_name, gender, phone, whatsapp, residence, baptized, bio } = req.body;
-  await supabase.from('members').insert([{
+  const { error } = await supabase.from('members').insert([{
     full_name,
-    gender,
+    gender: gender || 'Male',
     phone,
     whatsapp: whatsapp || phone,
-    residence,
+    residence: residence || null,
     baptized: baptized === 'yes',
     bio: bio || null
   }]);
+
+  if (error) {
+    return res.status(500).send(`Failed to register member: ${error.message}. <a href="/register">Back</a>`);
+  }
+
   res.redirect('/register?registered=1');
 });
 
-// --- ADMIN & DEACONRY PORTAL ROUTES ---
+// --- ROLE-BASED LEADER PORTAL AUTH ---
 
 app.get('/admin/login', async (req, res) => {
-  if (req.session && req.session.isAdmin === true) {
-    return res.redirect('/admin/dashboard');
-  }
   const globals = await getSiteGlobals();
-  res.render('admin/login', { title: 'Leader Login', ...globals, error: null });
+  res.render('admin/login', { title: 'Leader Portal Login', ...globals, error: null });
 });
 
 app.post('/admin/login', async (req, res) => {
-  const expectedPasscode = (process.env.ADMIN_PASSCODE || 'BethelKyanja2026').trim();
-  const enteredPasscode = (req.body.passcode || '').trim();
+  const role = req.body.portal_role;
+  const entered = (req.body.passcode || '').trim();
 
-  if (enteredPasscode === expectedPasscode) {
-    req.session.isAdmin = true;
+  const passcodes = {
+    admin: (process.env.ADMIN_PASSCODE || 'BethelAdmin2026').trim(),
+    treasury: (process.env.TREASURY_PASSCODE || 'BethelTreasury2026').trim(),
+    attendance: (process.env.ATTENDANCE_PASSCODE || 'BethelDeaconry2026').trim()
+  };
+
+  if (passcodes[role] && entered === passcodes[role]) {
+    req.session.role = role;
+    if (role === 'treasury') return res.redirect('/admin/treasury');
+    if (role === 'attendance') return res.redirect('/admin/attendance');
     return res.redirect('/admin/dashboard');
   }
 
   const globals = await getSiteGlobals();
-  res.render('admin/login', { title: 'Leader Login', ...globals, error: 'Invalid passcode' });
+  res.render('admin/login', {
+    title: 'Leader Portal Login',
+    ...globals,
+    error: 'Invalid passcode for the selected portal.'
+  });
 });
 
 app.get('/admin/logout', (req, res) => {
@@ -253,20 +275,20 @@ app.get('/admin/logout', (req, res) => {
   res.redirect('/');
 });
 
-app.get('/admin/dashboard', requireAuth, async (req, res) => {
+// --- ADMIN / CLERK DASHBOARD (NO TITHE REPORT HERE) ---
+
+app.get('/admin/dashboard', requireRole(['admin']), async (req, res) => {
   const [
     globals,
     { data: members },
     { data: departments },
     { data: assignments },
-    { data: tithes },
     { data: galleries }
   ] = await Promise.all([
     getSiteGlobals(),
     supabase.from('members').select('*').order('full_name'),
     supabase.from('departments').select('*').order('name'),
     supabase.from('member_departments').select('*, members(full_name), departments(name)'),
-    supabase.from('tithe_offerings').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('sabbath_galleries').select('*').order('sabbath_date', { ascending: false })
   ]);
 
@@ -276,17 +298,37 @@ app.get('/admin/dashboard', requireAuth, async (req, res) => {
     members: members || [],
     departments: departments || [],
     assignments: assignments || [],
-    tithes: tithes || [],
+    tithes: [],
     galleries: galleries || []
   });
 });
 
-// Update Pastor WhatsApp & Social Media Links
-app.post('/admin/settings/update', requireAuth, async (req, res) => {
+// --- TREASURY-ONLY REPORT ROUTE ---
+
+app.get('/admin/treasury', requireRole(['treasury']), async (req, res) => {
+  const [globals, { data: tithes, error }] = await Promise.all([
+    getSiteGlobals(),
+    supabase.from('tithe_offerings').select('*').order('created_at', { ascending: false }).limit(200)
+  ]);
+
+  if (error) {
+    return res.status(500).send(`Treasury DB Error: ${error.message}. <a href="/admin/logout">Logout</a>`);
+  }
+
+  res.render('admin/treasury', {
+    title: 'Treasury Report | Bethel SDA Kyanja',
+    ...globals,
+    tithes: tithes || []
+  });
+});
+
+// --- SETTINGS & SOCIAL MEDIA ---
+
+app.post('/admin/settings/update', requireRole(['admin']), async (req, res) => {
   const { pastor_whatsapp, facebook_url, youtube_url, instagram_url, tiktok_url } = req.body;
   const cleanPhone = (pastor_whatsapp || '').replace(/[^0-9]/g, '');
 
-  await supabase.from('church_settings').upsert([{
+  const { error } = await supabase.from('church_settings').upsert([{
     id: 1,
     pastor_whatsapp: cleanPhone || '256700000000',
     facebook_url: facebook_url || 'https://facebook.com',
@@ -296,166 +338,245 @@ app.post('/admin/settings/update', requireAuth, async (req, res) => {
     updated_at: new Date().toISOString()
   }]);
 
+  if (error) {
+    return res.status(500).send(`Failed to save settings: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
+
   res.redirect('/admin/dashboard');
 });
 
-// Add or Update Fellowship Schedule Program
-app.post('/admin/schedule/add', requireAuth, async (req, res) => {
+// --- FELLOWSHIP SCHEDULE ---
+
+app.post('/admin/schedule/add', requireRole(['admin']), async (req, res) => {
   const { program_title, schedule_day, time_slot, sort_order } = req.body;
-  await supabase.from('fellowship_schedule').insert([{
+  const { error } = await supabase.from('fellowship_schedule').insert([{
     program_title,
     schedule_day,
     time_slot,
     sort_order: Number(sort_order) || 10
   }]);
-  res.redirect('/admin/dashboard');
-});
 
-app.post('/admin/schedule/update/:id', requireAuth, async (req, res) => {
-  const { program_title, schedule_day, time_slot } = req.body;
-  await supabase.from('fellowship_schedule')
-    .update({ program_title, schedule_day, time_slot })
-    .eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
-});
-
-app.post('/admin/schedule/delete/:id', requireAuth, async (req, res) => {
-  await supabase.from('fellowship_schedule').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
-});
-
-// Add Elder, Deacon/Deaconess, or Member (with file upload or photo URL + bio)
-app.post('/admin/members/add', requireAuth, upload.single('photo_file'), async (req, res) => {
-  const {
-    full_name, gender, phone, residence, photo_url, bio,
-    is_elder, elder_title, is_deaconry, deaconry_role
-  } = req.body;
-
-  const uploadedUrl = await uploadAvatarToSupabase(req.file);
-  const finalPhotoUrl = uploadedUrl || (photo_url && photo_url.trim()) || null;
-
-  await supabase.from('members').insert([{
-    full_name,
-    gender,
-    phone,
-    whatsapp: phone,
-    residence: residence || null,
-    photo_url: finalPhotoUrl,
-    bio: bio || null,
-    is_elder: is_elder === 'on',
-    elder_title: is_elder === 'on' ? (elder_title || 'Elder') : null,
-    is_deaconry: is_deaconry === 'on',
-    deaconry_role: is_deaconry === 'on' ? (deaconry_role || 'Deacon') : null
-  }]);
-
-  res.redirect('/admin/dashboard');
-});
-
-// Edit an existing leader/member's bio, role, or photo
-app.post('/admin/members/update/:id', requireAuth, upload.single('photo_file'), async (req, res) => {
-  const { full_name, phone, elder_title, deaconry_role, bio, photo_url } = req.body;
-  const uploadedUrl = await uploadAvatarToSupabase(req.file);
-
-  const updates = {
-    full_name,
-    phone,
-    whatsapp: phone,
-    elder_title: elder_title || null,
-    deaconry_role: deaconry_role || null,
-    bio: bio || null
-  };
-
-  if (uploadedUrl) {
-    updates.photo_url = uploadedUrl;
-  } else if (photo_url && photo_url.trim()) {
-    updates.photo_url = photo_url.trim();
+  if (error) {
+    return res.status(500).send(`Failed to add program: ${error.message}. <a href="/admin/dashboard">Back</a>`);
   }
 
-  await supabase.from('members').update(updates).eq('id', req.params.id);
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/members/delete/:id', requireAuth, async (req, res) => {
-  await supabase.from('members').delete().eq('id', req.params.id);
+app.post('/admin/schedule/update/:id', requireRole(['admin']), async (req, res) => {
+  const { program_title, schedule_day, time_slot } = req.body;
+  const { error } = await supabase.from('fellowship_schedule')
+    .update({ program_title, schedule_day, time_slot })
+    .eq('id', req.params.id);
+
+  if (error) {
+    return res.status(500).send(`Failed to update program: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
+
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/deaconry/toggle-duty/:id', requireAuth, async (req, res) => {
+app.post('/admin/schedule/delete/:id', requireRole(['admin']), async (req, res) => {
+  const { error } = await supabase.from('fellowship_schedule').delete().eq('id', req.params.id);
+  if (error) {
+    return res.status(500).send(`Failed to delete program: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
+  res.redirect('/admin/dashboard');
+});
+
+// --- MEMBERS, ELDERS & DEACONRY ---
+
+app.post('/admin/members/add', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
+  try {
+    const {
+      full_name, gender, phone, residence, photo_url, bio,
+      is_elder, elder_title, is_deaconry, deaconry_role
+    } = req.body || {};
+
+    if (!full_name || !full_name.trim()) {
+      return res.status(400).send('Full Name is required. <a href="/admin/dashboard">Back</a>');
+    }
+
+    const uploadedUrl = await uploadAvatarToSupabase(req.file);
+    const finalPhotoUrl = uploadedUrl || (photo_url && photo_url.trim()) || null;
+
+    const { error } = await supabase.from('members').insert([{
+      full_name: full_name.trim(),
+      gender: gender || 'Male',
+      phone: (phone || '').trim(),
+      whatsapp: (phone || '').trim(),
+      residence: residence ? residence.trim() : null,
+      photo_url: finalPhotoUrl,
+      bio: bio ? bio.trim() : null,
+      is_elder: is_elder === 'on',
+      elder_title: is_elder === 'on' ? ((elder_title || '').trim() || 'Elder') : null,
+      is_deaconry: is_deaconry === 'on',
+      deaconry_role: is_deaconry === 'on' ? ((deaconry_role || '').trim() || 'Deacon') : null
+    }]);
+
+    if (error) {
+      return res.status(500).send(`Failed to save member: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+    }
+
+    res.redirect('/admin/dashboard');
+  } catch (err) {
+    return res.status(500).send(`Server error while saving member: ${err.message}. <a href="/admin/dashboard">Back</a>`);
+  }
+});
+
+app.post('/admin/members/update/:id', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
+  try {
+    const { full_name, phone, elder_title, deaconry_role, bio, photo_url } = req.body || {};
+    const uploadedUrl = await uploadAvatarToSupabase(req.file);
+
+    const updates = {
+      full_name,
+      phone,
+      whatsapp: phone,
+      elder_title: elder_title || null,
+      deaconry_role: deaconry_role || null,
+      bio: bio || null
+    };
+
+    if (uploadedUrl) {
+      updates.photo_url = uploadedUrl;
+    } else if (photo_url && photo_url.trim()) {
+      updates.photo_url = photo_url.trim();
+    }
+
+    const { error } = await supabase.from('members').update(updates).eq('id', req.params.id);
+    if (error) {
+      return res.status(500).send(`Failed to update member: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+    }
+
+    res.redirect('/admin/dashboard');
+  } catch (err) {
+    return res.status(500).send(`Server error while updating member: ${err.message}. <a href="/admin/dashboard">Back</a>`);
+  }
+});
+
+app.post('/admin/members/delete/:id', requireRole(['admin']), async (req, res) => {
+  const { error } = await supabase.from('members').delete().eq('id', req.params.id);
+  if (error) {
+    return res.status(500).send(`Failed to delete member: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
+  res.redirect('/admin/dashboard');
+});
+
+app.post('/admin/deaconry/toggle-duty/:id', requireRole(['admin']), async (req, res) => {
   const current = req.body.current === 'true';
-  await supabase.from('members').update({ on_duty_this_week: !current }).eq('id', req.params.id);
+  const { error } = await supabase.from('members').update({ on_duty_this_week: !current }).eq('id', req.params.id);
+  if (error) {
+    return res.status(500).send(`Failed to update duty status: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/departments/assign', requireAuth, async (req, res) => {
+// --- DEPARTMENTS ---
+
+app.post('/admin/departments/assign', requireRole(['admin']), async (req, res) => {
   const { member_id, department_id, role_in_dept } = req.body;
-  await supabase.from('member_departments').upsert([{ member_id, department_id, role_in_dept }]);
+  const { error } = await supabase.from('member_departments').upsert([{ member_id, department_id, role_in_dept }]);
+  if (error) {
+    return res.status(500).send(`Failed to assign department: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/departments/remove/:id', requireAuth, async (req, res) => {
-  await supabase.from('member_departments').delete().eq('id', req.params.id);
+app.post('/admin/departments/remove/:id', requireRole(['admin']), async (req, res) => {
+  const { error } = await supabase.from('member_departments').delete().eq('id', req.params.id);
+  if (error) {
+    return res.status(500).send(`Failed to remove assignment: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/flyers/add', requireAuth, async (req, res) => {
+// --- FLYERS, MEDIA & SABBATH GALLERIES ---
+
+app.post('/admin/flyers/add', requireRole(['admin']), async (req, res) => {
   const { title, event_date, description, image_url } = req.body;
-  await supabase.from('event_flyers').insert([{ title, event_date: event_date || null, description, image_url }]);
+  const { error } = await supabase.from('event_flyers').insert([{
+    title,
+    event_date: event_date || null,
+    description,
+    image_url
+  }]);
+  if (error) {
+    return res.status(500).send(`Failed to add flyer: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/media/add', requireAuth, async (req, res) => {
+app.post('/admin/media/add', requireRole(['admin']), async (req, res) => {
   const { title, category, youtube_url, embed_id, featured } = req.body;
-  await supabase.from('media_links').insert([{
+  const { error } = await supabase.from('media_links').insert([{
     title,
     category,
     youtube_url,
     embed_id,
     featured: featured === 'on'
   }]);
+  if (error) {
+    return res.status(500).send(`Failed to add media: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/galleries/add', requireAuth, async (req, res) => {
+app.post('/admin/galleries/add', requireRole(['admin']), async (req, res) => {
   const { sabbath_date, title, drive_folder_url } = req.body;
   const drive_folder_id = extractDriveFolderId(drive_folder_url);
 
   if (drive_folder_id) {
-    await supabase.from('sabbath_galleries').insert([{
+    const { error } = await supabase.from('sabbath_galleries').insert([{
       sabbath_date,
       title,
       drive_folder_id,
       drive_folder_url
     }]);
+    if (error) {
+      return res.status(500).send(`Failed to add gallery: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+    }
   }
   res.redirect('/admin/dashboard');
 });
 
-app.post('/admin/galleries/delete/:id', requireAuth, async (req, res) => {
-  await supabase.from('sabbath_galleries').delete().eq('id', req.params.id);
+app.post('/admin/galleries/delete/:id', requireRole(['admin']), async (req, res) => {
+  const { error } = await supabase.from('sabbath_galleries').delete().eq('id', req.params.id);
+  if (error) {
+    return res.status(500).send(`Failed to delete gallery: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  }
   res.redirect('/admin/dashboard');
 });
 
-app.get('/admin/attendance', requireAuth, async (req, res) => {
-  const [globals, { data: history }] = await Promise.all([
-    getSiteGlobals(),
-    supabase.from('sabbath_attendance').select('*').order('sabbath_date', { ascending: false }).limit(12)
-  ]);
+// --- SABBATH ATTENDANCE PORTAL ---
 
-  res.render('admin/attendance', {
-    title: 'Sabbath Attendance | Deaconry Portal',
-    ...globals,
-    history: history || [],
-    saved: req.query.saved === '1'
-  });
+app.get('/admin/attendance', requireRole(['attendance', 'admin']), async (req, res) => {
+  try {
+    const [globals, { data: history, error }] = await Promise.all([
+      getSiteGlobals(),
+      supabase.from('sabbath_attendance').select('*').order('sabbath_date', { ascending: false }).limit(12)
+    ]);
+
+    if (error) console.error('Attendance fetch error:', error.message);
+
+    res.render('admin/attendance', {
+      title: 'Sabbath Attendance | Deaconry Portal',
+      ...globals,
+      history: history || [],
+      saved: req.query.saved === '1'
+    });
+  } catch (err) {
+    return res.status(500).send(`Attendance page error: ${err.message}`);
+  }
 });
 
-app.post('/admin/attendance', requireAuth, async (req, res) => {
+app.post('/admin/attendance', requireRole(['attendance', 'admin']), async (req, res) => {
   const {
     sabbath_date, sabbath_school_count, divine_service_adults,
     youth_count, children_count, visitors_count, recorded_by, notes
   } = req.body;
 
-  await supabase.from('sabbath_attendance').upsert([{
+  const { error } = await supabase.from('sabbath_attendance').upsert([{
     sabbath_date,
     sabbath_school_count: Number(sabbath_school_count) || 0,
     divine_service_adults: Number(divine_service_adults) || 0,
@@ -465,6 +586,10 @@ app.post('/admin/attendance', requireAuth, async (req, res) => {
     recorded_by,
     notes
   }], { onConflict: 'sabbath_date' });
+
+  if (error) {
+    return res.status(500).send(`Failed to save attendance: ${error.message}. <a href="/admin/attendance">Back</a>`);
+  }
 
   res.redirect('/admin/attendance?saved=1');
 });
