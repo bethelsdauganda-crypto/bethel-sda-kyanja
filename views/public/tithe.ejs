@@ -1,183 +1,932 @@
-<%- include('../partials/header') %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title || 'Tithe & Offerings | Bethel SDA Church Kyanja' %></title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* ============================================================
+       THEME-AWARE VARIABLES
+       - Light & Dark theme variables controlled via data-theme
+       ============================================================ */
+    :root {
+      --env-ink: #1a1f2e;
+      --env-muted: #5a6270;
+      --env-paper: #f8f6f3;
+      --env-card: #ffffff;
+      --env-grid: #d4c9bd;
+      --env-accent: #0d6e6e;
+      --env-accent-soft: #e6f4f4;
+      --env-accent-glow: rgba(13, 110, 110, 0.45);
+      --env-gold: #b8860b;
+      --env-gold-soft: #fdf6e3;
+      --env-ok-bg: #e6f9ed;
+      --env-ok-ink: #0f5e34;
+      --env-err-bg: #fde8e8;
+      --env-err-ink: #9b1c1c;
+      --env-surface: #ffffff;
+      --env-surface-alt: #f8fafc;
+      --env-border-soft: #e6eaef;
+      --env-shadow: rgba(26, 31, 46, 0.12);
+      --env-sheet-bg: linear-gradient(160deg, #e8e0d5 0%, #d6cbbd 55%, #c9bcab 100%);
+      --env-sheet-border: #b8a995;
+      --env-sheet-inset: rgba(255,255,255,0.5);
+      --env-table-head-bg: linear-gradient(180deg, #d9cdb8 0%, #cdbfa8 100%);
+      --env-table-head-ink: #4a3f30;
+      --env-section-bg: linear-gradient(90deg, #e3d7c2 0%, #dccdb4 100%);
+      --env-section-ink: #3b2e1f;
+      --env-input-border: #c9b9a4;
+      --env-input-bg: #ffffff;
+      --env-footer-bg: linear-gradient(90deg, #e8dfd0 0%, #e0d5c3 100%);
+    }
 
-<style>
-  .envelope-wrap { max-width: 820px; margin: 28px auto 48px; background: var(--surface); border: 2px solid var(--gold); border-radius: 14px; padding: 28px 24px; }
-  .envelope-header { text-align: center; border-bottom: 2px dashed var(--border); padding-bottom: 16px; margin-bottom: 20px; }
-  .donor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .envelope-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-  .envelope-table th, .envelope-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  .item-label-cell { display: flex; align-items: center; gap: 12px; }
-  .item-icon { width: 38px; height: 38px; border-radius: 8px; background: rgba(201, 151, 44, 0.15); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .amt-input { width: 150px; max-width: 100%; text-align: right; font-weight: 700; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
-  .total-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 10px; border: 1px solid var(--gold); margin-bottom: 18px; }
-  .momo-pay-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .momo-btn { display: flex; flex-direction: column; align-items: center; padding: 14px 12px; border-radius: 10px; font-weight: 700; text-decoration: none; }
-  .momo-mtn { background: #ffcc00; color: #000; }
-  .momo-airtel { background: #e60000; color: #fff; }
-</style>
+    [data-theme="dark"] {
+      --env-ink: #e8ecf1;
+      --env-muted: #94a3b8;
+      --env-paper: #1e2530;
+      --env-card: #242c38;
+      --env-grid: #3d4757;
+      --env-accent: #2dd4bf;
+      --env-accent-soft: #143532;
+      --env-accent-glow: rgba(45, 212, 191, 0.55);
+      --env-gold: #fbbf24;
+      --env-gold-soft: #3a2f12;
+      --env-ok-bg: #0f3a24;
+      --env-ok-ink: #6ee7a0;
+      --env-err-bg: #3f1414;
+      --env-err-ink: #fca5a5;
+      --env-surface: #242c38;
+      --env-surface-alt: #1b222c;
+      --env-border-soft: #334155;
+      --env-shadow: rgba(0, 0, 0, 0.55);
+      --env-sheet-bg: linear-gradient(160deg, #2a3340 0%, #232b37 55%, #1c232e 100%);
+      --env-sheet-border: #3d4757;
+      --env-sheet-inset: rgba(255,255,255,0.06);
+      --env-table-head-bg: linear-gradient(180deg, #2a3340 0%, #232b37 100%);
+      --env-table-head-ink: #cbd5e1;
+      --env-section-bg: linear-gradient(90deg, #2a3340 0%, #232b37 100%);
+      --env-section-ink: #e2e8f0;
+      --env-input-border: #3d4757;
+      --env-input-bg: #1b222c;
+      --env-footer-bg: linear-gradient(90deg, #232b37 0%, #1c232e 100%);
+    }
 
-<%
-  const activeMtn = (settings && settings.mtn_merchant_code) || mtnMerchant || 'YOUR_MTN_CODE';
-  const activeAirtel = (settings && settings.airtel_merchant_code) || airtelMerchant || 'YOUR_AIRTEL_CODE';
-%>
+    .tithe-page-wrap {
+      max-width: 1080px;
+      margin: 28px auto 56px;
+      padding: 0 16px;
+      color: var(--env-ink);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      transition: color 0.35s ease;
+    }
 
-<main class="container">
-  <div class="envelope-wrap">
-    <div class="envelope-header">
-      <h2>Official Tithe &amp; Offering Envelope</h2>
-      <p style="color: var(--muted);">Enter your amounts, dial MTN or Airtel MoMo with one tap, paste your confirmation SMS below, and complete your details.</p>
+    .tithe-hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--env-accent);
+    }
+    .tithe-hero h1 { font-size: 2rem; font-weight: 800; margin: 0; letter-spacing: -0.5px; color: var(--env-ink); }
+    .tithe-hero p { margin: 4px 0 0; color: var(--env-muted); font-size: 0.95rem; font-weight: 500; }
+    .tithe-hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .theme-toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--env-accent); background: var(--env-accent-soft);
+      color: var(--env-accent); padding: 8px 16px; border-radius: 999px;
+      font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+
+    .tithe-alert {
+      background: var(--env-ok-bg); color: var(--env-ok-ink); border: 1px solid #a7d7b8;
+      border-radius: 10px; padding: 12px 16px; font-weight: 700; margin-bottom: 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .tithe-error {
+      display: none; background: var(--env-err-bg); color: var(--env-err-ink);
+      border: 1px solid #e8a0a0; border-radius: 10px; padding: 12px 16px;
+      font-weight: 700; margin-bottom: 16px;
+    }
+
+    .envelope-sheet {
+      background: var(--env-sheet-bg); border-radius: 18px; padding: 24px;
+      box-shadow: 0 20px 45px var(--env-shadow), inset 0 1px 0 var(--env-sheet-inset);
+      border: 1px solid var(--env-sheet-border); margin-bottom: 28px;
+    }
+    .envelope-inner {
+      background: var(--env-paper); border: 1.5px solid var(--env-grid);
+      border-radius: 10px; overflow: hidden;
+    }
+
+    .env-table { width: 100%; border-collapse: collapse; }
+    .env-table th, .env-table td { border: 1px solid var(--env-grid); padding: 8px 12px; vertical-align: middle; }
+    .env-table thead th {
+      background: var(--env-table-head-bg); font-size: 0.78rem; text-transform: uppercase;
+      letter-spacing: 1px; text-align: left; color: var(--env-table-head-ink); font-weight: 800;
+    }
+    .env-section-row td {
+      background: var(--env-section-bg); font-weight: 800; font-size: 0.9rem;
+      letter-spacing: 0.5px; color: var(--env-section-ink); text-transform: uppercase;
+    }
+
+    .item-cell { display: flex; align-items: center; gap: 12px; }
+    .item-visual {
+      width: 52px; height: 38px; border-radius: 8px; overflow: hidden; flex-shrink: 0;
+      border: 1px solid rgba(26, 31, 46, 0.15); background: #fff; display: flex; align-items: center; justify-content: center;
+    }
+    .item-visual svg { width: 100%; height: 100%; display: block; }
+    .item-label { font-weight: 600; font-size: 0.93rem; color: var(--env-ink); }
+
+    .amt-input, .custom-label-input {
+      width: 100%; border: 1px solid var(--env-input-border); border-radius: 6px;
+      padding: 7px 10px; background: var(--env-input-bg); color: var(--env-ink);
+      font-size: 0.9rem; font-weight: 600;
+    }
+    .amt-input { text-align: right; font-variant-numeric: tabular-nums; }
+    .custom-label-input { font-weight: 500; }
+
+    .env-note-box {
+      padding: 14px 18px; background: var(--env-surface-alt);
+      border-top: 1px solid var(--env-grid); font-size: 0.86rem; color: var(--env-muted);
+    }
+    .env-note-box strong { color: var(--env-accent); }
+
+    .env-donor-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 22px; padding: 18px; background: var(--env-card); border-top: 1px solid var(--env-grid);
+    }
+    .env-field label {
+      display: block; font-size: 0.78rem; font-weight: 700; color: var(--env-muted);
+      margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .req-star { color: #c0392b; margin-left: 2px; }
+    .env-field input, .env-field select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--env-input-border);
+      border-radius: 7px; background: var(--env-input-bg); font-size: 0.9rem; color: var(--env-ink);
+    }
+
+    .env-footer-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; padding: 18px; background: var(--env-footer-bg); border-top: 2px solid var(--env-grid);
+    }
+    .env-footer-left { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .total-readout { font-size: 1.15rem; font-weight: 800; color: var(--env-ink); }
+    .total-readout span { color: var(--env-accent); }
+    .env-footer-note { font-size: 0.82rem; color: var(--env-muted); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .env-footer-note.is-hidden { display: none; }
+    .footer-cash-submit.is-hidden { display: none; }
+
+    .bottom-sync-section {
+      background: var(--env-surface); border: 1px solid var(--env-border-soft);
+      border-radius: 16px; padding: 24px; box-shadow: 0 8px 28px var(--env-shadow);
+    }
+    .bottom-sync-section.is-hidden { display: none; }
+    .sync-header { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--env-border-soft); }
+    .sync-header h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--env-ink); }
+    .sync-header p { margin: 4px 0 0; color: var(--env-muted); font-size: 0.9rem; }
+
+    .momo-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .momo-dial-card {
+      width: 100%; text-align: left; border-radius: 12px; padding: 16px 18px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      cursor: pointer; transition: transform 0.18s ease, box-shadow 0.25s ease;
+    }
+    .momo-dial-card:hover { transform: translateY(-2px); }
+    .momo-dial-card.is-disabled { opacity: 0.65; cursor: not-allowed; }
+    .momo-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.68rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 5px;
+    }
+    .momo-dial-card small { display: block; font-size: 0.72rem; text-transform: uppercase; font-weight: 700; margin-bottom: 3px; }
+    .momo-dial-card strong { display: block; font-size: 1.02rem; font-weight: 800; }
+    .momo-dial-hint { display: block; font-size: 0.78rem; margin-top: 4px; font-weight: 600; opacity: 0.9; }
+
+    .momo-dial-card.mtn {
+      background: linear-gradient(135deg, #fffbe0 0%, #ffe66d 100%);
+      border: 1.5px solid #ffcc00; border-left: 6px solid #ffcc00; color: #1a1f2e;
+    }
+    .momo-dial-card.mtn .momo-badge { background: #ffcc00; color: #1a1f2e; }
+    .momo-dial-card.airtel {
+      background: linear-gradient(135deg, #fff0f0 0%, #ffb8b8 100%);
+      border: 1.5px solid #e60000; border-left: 6px solid #e60000; color: #5c0a0a;
+    }
+    .momo-dial-card.airtel .momo-badge { background: #e60000; color: #fff; }
+
+    [data-theme="dark"] .momo-dial-card.mtn {
+      background: linear-gradient(135deg, #3a3008 0%, #4d3e0a 100%); color: #ffe680;
+    }
+    [data-theme="dark"] .momo-dial-card.airtel {
+      background: linear-gradient(135deg, #3d1111 0%, #521414 100%); color: #fca5a5;
+    }
+
+    .sms-capture-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .sms-capture-head h3 { font-size: 1rem; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .sms-textarea {
+      width: 100%; min-height: 82px; border: 1px solid var(--env-border-soft);
+      border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; resize: vertical;
+      background: var(--env-surface-alt); color: var(--env-ink);
+    }
+
+    .sms-actions {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 14px;
+    }
+    .sms-btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .t-btn {
+      position: relative; border: 1px solid var(--env-border-soft); background: var(--env-surface);
+      color: var(--env-ink); padding: 9px 16px; border-radius: 8px; font-weight: 700;
+      font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .t-btn:disabled, .t-btn.is-locked { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .t-btn-primary { background: var(--env-accent); border-color: var(--env-accent); color: #fff; }
+    .t-btn-gold { background: #ffcc00; border-color: #e6b800; color: #1a1f2e; }
+    .t-btn-airtel { background: #e60000; border-color: #c40000; color: #fff; }
+
+    .t-btn .btn-spinner {
+      display: none; width: 14px; height: 14px; border: 2px solid currentColor;
+      border-top-color: transparent; border-radius: 50%; animation: tithe-spin 0.7s linear infinite;
+    }
+    .t-btn.is-loading .btn-spinner { display: inline-block; }
+    .t-btn.is-loading .btn-icon { display: none; }
+    @keyframes tithe-spin { to { transform: rotate(360deg); } }
+
+    .sms-status { font-size: 0.84rem; font-weight: 600; color: var(--env-accent); }
+    .sms-status.is-success { color: var(--env-ok-ink); }
+    .sms-status.is-error { color: var(--env-err-ink); }
+
+    .submit-confirm-overlay {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 9999; padding: 16px;
+    }
+    .submit-confirm-overlay.show { display: flex; }
+    .submit-confirm-card {
+      background: var(--env-surface); color: var(--env-ink); border-radius: 18px;
+      padding: 32px 28px; max-width: 420px; width: 100%; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.35); border: 1px solid var(--env-border-soft);
+    }
+    .submit-confirm-icon {
+      width: 68px; height: 68px; border-radius: 50%; background: var(--env-ok-bg); color: var(--env-ok-ink);
+      display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 16px;
+    }
+    .submit-confirm-card h3 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; }
+    .submit-confirm-card p { margin: 0 0 18px; color: var(--env-muted); font-size: 0.9rem; line-height: 1.5; }
+    .confirm-ref {
+      display: inline-block; background: var(--env-surface-alt); border: 1px dashed var(--env-border-soft);
+      border-radius: 8px; padding: 8px 14px; font-weight: 700; color: var(--env-accent); margin-bottom: 18px;
+    }
+
+    @media (max-width: 720px) {
+      .env-donor-grid { grid-template-columns: 1fr; }
+      .item-visual { width: 44px; height: 32px; }
+      .tithe-hero h1 { font-size: 1.6rem; }
+      .envelope-sheet { padding: 16px; }
+      .bottom-sync-section { padding: 18px; }
+      .env-footer-bar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/header') %>
+
+  <%
+    const todayIso = new Date().toISOString().split('T')[0];
+    const mtnCode = (typeof mtnMerchant !== 'undefined' && mtnMerchant) ? mtnMerchant : '54096340';
+    const airtelCode = (typeof airtelMerchant !== 'undefined' && airtelMerchant) ? airtelMerchant : 'Coming Soon';
+    const familyOptions = ['Shepherds', 'Apostles', 'Prophets', 'Kings', 'Disciples', 'Children', 'Visitors'];
+
+    const realisticVisual = (kind) => {
+      const scenes = {
+        calendar: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#e8f0fe"/><rect x="12" y="10" width="40" height="28" rx="5" fill="#fff" stroke="#1a3a6b" stroke-width="1.8"/><rect x="12" y="10" width="40" height="10" rx="4" fill="#1a3a6b"/><text x="32" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#1a3a6b" font-family="Segoe UI, sans-serif">SABBATH</text></svg>`,
+        tithe: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#e8f5e9"/><rect x="14" y="12" width="36" height="20" rx="3" fill="#2e7d32"/><circle cx="32" cy="22" r="5" fill="#c8e6c9"/></svg>`,
+        camp: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#fff8e1"/><polygon points="10,33 32,8 54,33" fill="#f57c00"/></svg>`,
+        sabbath13: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#e0f2f1"/><rect x="13" y="8" width="38" height="28" rx="5" fill="#fff" stroke="#00695c" stroke-width="1.8"/><text x="32" y="27" text-anchor="middle" font-size="11" font-weight="800" fill="#00695c" font-family="Segoe UI, sans-serif">13</text></svg>`,
+        radio: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#ede7f6"/><rect x="11" y="16" width="42" height="22" rx="5" fill="#5e35b1"/></svg>`,
+        tv: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#e1f5fe"/><rect x="10" y="10" width="44" height="26" rx="5" fill="#0d2137"/></svg>`,
+        hospital: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#fce4ec"/><rect x="28" y="14" width="8" height="18" fill="#e53935"/><rect x="22.5" y="19.5" width="19" height="7" fill="#e53935"/></svg>`,
+        ss: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#e8eaf6"/><path d="M10 34 Q32 10 54 34 Z" fill="#3949ab"/></svg>`,
+        thanks: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#fff3e0"/><path d="M32 36 C16 26 12 16 20 11 C25 8 30 12 32 16 C34 12 39 8 44 11 C52 16 48 26 32 36 Z" fill="#ef6c00"/></svg>`,
+        divine: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#e3f2fd"/><polygon points="16,37 32,19 48,37" fill="#1565c0"/></svg>`,
+        building: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#eceff1"/><rect x="16" y="18" width="32" height="21" fill="#546e7a"/></svg>`,
+        lunch: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#fffde7"/><ellipse cx="32" cy="24" rx="18" ry="11" fill="#f9a825"/></svg>`,
+        welfare: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#e8f5e9"/><circle cx="32" cy="22" r="10" fill="#2e7d32"/></svg>`,
+        evangel: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#fce4ec"/><circle cx="32" cy="22" r="12" fill="none" stroke="#ad1457" stroke-width="2"/></svg>`,
+        receipt: `<svg viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="44" fill="#eceff1"/><path d="M18 6 H46 V39 L41 36 L36 39 L32 36 L28 39 L23 36 L18 39 Z" fill="#fff" stroke="#455a64" stroke-width="1.4"/></svg>`
+      };
+      return scenes[kind] || scenes.receipt;
+    };
+  %>
+
+  <div class="tithe-page-wrap" id="tithePageWrap">
+    <div class="tithe-hero">
+      <div>
+        <h1>Tithe &amp; Offerings Envelope</h1>
+        <p>Bethel SDA Church Kyanja — Official Sabbath Contribution Envelope</p>
+      </div>
+      <div class="tithe-hero-actions">
+        <button type="button" class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+          <i class="fas fa-moon" id="themeToggleIcon"></i>
+          <span id="themeToggleLabel">Dark mode</span>
+        </button>
+      </div>
     </div>
 
-    <% if (submitted) { %>
-      <div class="card" style="text-align: center; margin-bottom: 18px; border-color: #2e7d32;">
-        <p style="color: #2e7d32; font-weight: 700;">Thank you! Your tithe and offering envelope has been recorded.</p>
+    <% if (typeof submitted !== 'undefined' && submitted) { %>
+      <div class="tithe-alert">
+        <span><i class="fas fa-check-circle"></i> Envelope submitted and synced to the Treasury Portal.</span>
+        <button type="button" class="t-btn" onclick="startFreshEnvelope()">
+          <i class="fas fa-rotate-right btn-icon"></i> New Envelope
+        </button>
       </div>
     <% } %>
 
-    <form action="/tithe" method="POST" id="titheEnvelopeForm">
-      <table class="envelope-table">
-        <thead>
-          <tr><th>Item / Purpose</th><th style="text-align: right;">Amount (UGX)</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-hand-holding-heart"></i></span><div><strong>Tithe (10%)</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="tithe_amount" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-campground"></i></span><div><strong>Camp Meeting Offering</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="camp_meeting_offering" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-globe-africa"></i></span><div><strong>13th Sabbath Offering</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="thirteenth_sabbath" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-broadcast-tower"></i></span><div><strong>Prime Radio</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="prime_radio" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-tv"></i></span><div><strong>Hope Channel</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="hope_channel" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-hospital"></i></span><div><strong>Kireka Hospital</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="kireka_hospital" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-book-open"></i></span><div><strong>Sabbath School Offering</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="sabbath_school" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-praying-hands"></i></span><div><strong>Thanksgiving</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="thanksgiving" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-church"></i></span><div><strong>Divine Service Offering</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="divine_offering" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-hammer"></i></span><div><strong>Local Church Building</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="local_church_building" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-utensils"></i></span><div><strong>Lunch Offering</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="lunch_offering" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-hands-helping"></i></span><div><strong>Social Welfare</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="social_welfare" class="amt-input tithe-field" /></td></tr>
-          <tr><td><div class="item-label-cell"><span class="item-icon"><i class="fas fa-bullhorn"></i></span><div><strong>Evangelism</strong></div></div></td><td style="text-align: right;"><input type="number" min="0" value="0" name="evangelism" class="amt-input tithe-field" /></td></tr>
-          <!-- 3 BLANK CUSTOM ROWS FOR MEMBERS TO FILL IN -->
-          <tr>
-            <td>
-              <div class="item-label-cell">
-                <span class="item-icon"><i class="fas fa-pen"></i></span>
-                <input type="text" name="other_custom_1_label" placeholder="Other (write purpose)..." style="max-width: 260px; padding: 6px 8px;" />
-              </div>
-            </td>
-            <td style="text-align: right;"><input type="number" min="0" value="0" name="other_custom_1_amount" class="amt-input tithe-field" /></td>
-          </tr>
-          <tr>
-            <td>
-              <div class="item-label-cell">
-                <span class="item-icon"><i class="fas fa-pen"></i></span>
-                <input type="text" name="other_custom_2_label" placeholder="Other (write purpose)..." style="max-width: 260px; padding: 6px 8px;" />
-              </div>
-            </td>
-            <td style="text-align: right;"><input type="number" min="0" value="0" name="other_custom_2_amount" class="amt-input tithe-field" /></td>
-          </tr>
-          <tr>
-            <td>
-              <div class="item-label-cell">
-                <span class="item-icon"><i class="fas fa-pen"></i></span>
-                <input type="text" name="other_custom_3_label" placeholder="Other (write purpose)..." style="max-width: 260px; padding: 6px 8px;" />
-              </div>
-            </td>
-            <td style="text-align: right;"><input type="number" min="0" value="0" name="other_custom_3_amount" class="amt-input tithe-field" /></td>
-          </tr>
-        </tbody>
-      </table>
+    <div id="titheValidationError" class="tithe-error"></div>
 
-      <div class="total-bar">
-        <strong>TOTAL ENVELOPE</strong>
-        <span id="totalDisplay" style="font-size: 1.45rem; font-weight: 800; color: var(--gold);">UGX 0</span>
-      </div>
+    <form id="titheEnvelopeForm" action="/tithe" method="POST" novalidate>
+      <div class="envelope-sheet">
+        <div class="envelope-inner">
+          <table class="env-table">
+            <thead>
+              <tr>
+                <th style="width: 60%;">Envelope Item / Section</th>
+                <th style="width: 40%;">Amount (UGX)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="item-cell"><div class="item-visual"><%- realisticVisual('calendar') %></div><span class="item-label">Date</span></div></td>
+                <td><input type="date" name="sabbath_date" id="sabbathDate" class="amt-input" style="text-align:left;" value="<%= todayIso %>" required /></td>
+              </tr>
 
-      <div class="momo-pay-box">
-        <a id="mtnDialBtn" href="tel:*165*3*<%= activeMtn %>%23" class="momo-btn momo-mtn">
-          <span>Pay via MTN MoMo</span>
-          <small id="mtnPreview">Dial *165*3*<%= activeMtn %>#</small>
-        </a>
-        <a id="airtelDialBtn" href="tel:*185*9*<%= activeAirtel %>%23" class="momo-btn momo-airtel">
-          <span>Pay via Airtel Money</span>
-          <small id="airtelPreview">Dial *185*9*<%= activeAirtel %>#</small>
-        </a>
-      </div>
+              <tr class="env-section-row"><td colspan="2">Trust Fund</td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('tithe') %></div><span class="item-label">Tithe (10%)</span></div></td><td><input type="number" min="0" step="1" name="tithe_amount" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('camp') %></div><span class="item-label">Camp Meeting Offering</span></div></td><td><input type="number" min="0" step="1" name="camp_meeting_offering" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('sabbath13') %></div><span class="item-label">13th Sabbath</span></div></td><td><input type="number" min="0" step="1" name="thirteenth_sabbath" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('radio') %></div><span class="item-label">Prime Radio</span></div></td><td><input type="number" min="0" step="1" name="prime_radio" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('tv') %></div><span class="item-label">Hope Channel TV. Uganda</span></div></td><td><input type="number" min="0" step="1" name="hope_channel" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('hospital') %></div><span class="item-label">Kireka Adventist Hospital</span></div></td><td><input type="number" min="0" step="1" name="kireka_hospital" class="amt-input env-amt" value="0" /></td></tr>
 
-      <!-- SMS PASTE & AUTO-ID CAPTURE -->
-      <div class="card" style="margin-bottom: 20px;">
-        <h3 style="margin-bottom: 6px; font-size: 1rem;">Paste Mobile Money SMS (Auto-Captures Transaction ID)</h3>
-        <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
-          Copy the confirmation SMS from MTN or Airtel and paste it below. The system automatically extracts the transaction ID into the reference field so treasury can verify your payment faster.
-        </p>
-        <textarea id="smsPasteBox" name="sms_raw" rows="2" placeholder="Paste MTN/Airtel SMS here..."></textarea>
-        <div class="donor-grid" style="margin-top: 10px; margin-bottom: 0;">
-          <div class="form-group">
-            <label>Payment Method Used</label>
-            <select name="payment_method" id="paymentMethodSelect">
-              <option value="MTN MoMo Merchant">MTN MoMo Merchant</option>
-              <option value="Airtel Money Merchant">Airtel Money Merchant</option>
-              <option value="Cash Envelope">Cash Envelope</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-            </select>
+              <tr class="env-section-row"><td colspan="2">Combined Offerings</td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('ss') %></div><span class="item-label">Sabbath School</span></div></td><td><input type="number" min="0" step="1" name="sabbath_school" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('thanks') %></div><span class="item-label">Thanks Giving</span></div></td><td><input type="number" min="0" step="1" name="thanksgiving" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('divine') %></div><span class="item-label">Divine</span></div></td><td><input type="number" min="0" step="1" name="divine_offering" class="amt-input env-amt" value="0" /></td></tr>
+
+              <tr class="env-section-row"><td colspan="2">Other Offerings</td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('building') %></div><span class="item-label">Local Church Building</span></div></td><td><input type="number" min="0" step="1" name="local_church_building" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('lunch') %></div><span class="item-label">Lunch</span></div></td><td><input type="number" min="0" step="1" name="lunch_offering" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('welfare') %></div><span class="item-label">Social and Welfare</span></div></td><td><input type="number" min="0" step="1" name="social_welfare" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('camp') %></div><span class="item-label">Camp Meeting Exp.</span></div></td><td><input type="number" min="0" step="1" name="camp_meeting_exp" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><div class="item-cell"><div class="item-visual"><%- realisticVisual('evangel') %></div><span class="item-label">Evangelism</span></div></td><td><input type="number" min="0" step="1" name="evangelism" class="amt-input env-amt" value="0" /></td></tr>
+
+              <tr><td><input type="text" name="other_custom_1_label" class="custom-label-input" placeholder="Other (specify)" /></td><td><input type="number" min="0" step="1" name="other_custom_1_amount" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><input type="text" name="other_custom_2_label" class="custom-label-input" placeholder="Other (specify)" /></td><td><input type="number" min="0" step="1" name="other_custom_2_amount" class="amt-input env-amt" value="0" /></td></tr>
+              <tr><td><input type="text" name="other_custom_3_label" class="custom-label-input" placeholder="Other (specify)" /></td><td><input type="number" min="0" step="1" name="other_custom_3_amount" class="amt-input env-amt" value="0" /></td></tr>
+
+              <tr class="env-section-row">
+                <td>Total (UGX)</td>
+                <td id="envelopeTotalCell" style="text-align:right;font-size:1.05rem;font-weight:800;color:var(--env-accent);">0</td>
+              </tr>
+              <tr>
+                <td><div class="item-cell"><div class="item-visual"><%- realisticVisual('receipt') %></div><span class="item-label">Receipt No. / Txn Ref</span></div></td>
+                <td><input type="text" name="transaction_ref" id="txnRefInput" class="amt-input" style="text-align:left;" placeholder="Optional for Cash / Envelope" /></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="env-note-box">
+            <strong>Other Offerings:</strong> Intended for local Church budget support in areas e.g. Evangelism, Development and members' social needs.
           </div>
-          <div class="form-group">
-            <label>Auto-Captured Transaction ID / Reference</label>
-            <input type="text" name="transaction_ref" id="transactionRefInput" placeholder="Extracted automatically from SMS" />
+
+          <div class="env-donor-grid">
+            <div class="env-field">
+              <label for="donorName">Name<span class="req-star">*</span></label>
+              <input type="text" name="donor_name" id="donorName" required placeholder="Member full name" />
+            </div>
+            <div class="env-field">
+              <label for="regNo">Reg. No. (Optional)</label>
+              <input type="text" name="reg_no" id="regNo" placeholder="Optional" />
+            </div>
+            <div class="env-field">
+              <label for="district">District<span class="req-star">*</span></label>
+              <input type="text" name="district" id="district" required placeholder="Church district" />
+            </div>
+            <div class="env-field">
+              <label for="churchName">Church<span class="req-star">*</span></label>
+              <input type="text" name="church_name" id="churchName" required value="Bethel SDA Church Kyanja" />
+            </div>
+            <div class="env-field">
+              <label for="donorPhone">Tel:<span class="req-star">*</span></label>
+              <input type="text" name="donor_phone" id="donorPhone" required placeholder="2567..." />
+            </div>
+            <div class="env-field">
+              <label for="donorEmail">Email: (Optional)</label>
+              <input type="email" name="donor_email" id="donorEmail" placeholder="optional@email.com" />
+            </div>
+            <div class="env-field">
+              <label for="familyName">Family<span class="req-star">*</span></label>
+              <select name="family_name" id="familyName" required>
+                <option value="">Choose a family</option>
+                <% familyOptions.forEach(fam => { %>
+                  <option value="<%= fam %>"><%= fam %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="env-field">
+              <label for="paymentMethod">Payment Method<span class="req-star">*</span></label>
+              <select name="payment_method" id="paymentMethod" required onchange="syncPaymentMethodUI()">
+                <option value="MTN MoMo Merchant">MTN MoMo Merchant</option>
+                <option value="Airtel Money Merchant">Airtel Money Merchant</option>
+                <option value="Cash">Cash</option>
+                <option value="Envelope">Envelope</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="env-footer-bar">
+            <div class="env-footer-left">
+              <div class="total-readout">Envelope Total: <span id="footerTotalDisplay">UGX 0</span></div>
+              <button type="button" class="t-btn t-btn-primary footer-cash-submit is-hidden" id="footerSubmitTreasuryBtn" onclick="submitManualEnvelope()">
+                <i class="fas fa-check btn-icon"></i>
+                <span class="btn-spinner"></span>
+                Submit to Treasury
+              </button>
+            </div>
+            <div class="env-footer-note" id="envFooterNote">
+              <i class="fas fa-shield-halved"></i>
+              Select MTN or Airtel below to dial merchant USSD with your total.
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- DONOR DETAILS BELOW THE ENVELOPE -->
-      <h3 style="margin-bottom: 10px; font-size: 1rem;">Donor Details</h3>
-      <div class="donor-grid">
-        <div class="form-group"><label>Date / Sabbath</label><input type="date" name="sabbath_date" value="<%= new Date().toISOString().split('T')[0] %>" required /></div>
-        <div class="form-group"><label>Full Name *</label><input type="text" name="donor_name" required /></div>
-        <div class="form-group"><label>Reg / Envelope No.</label><input type="text" name="reg_no" /></div>
-        <div class="form-group"><label>Phone Number</label><input type="text" name="donor_phone" /></div>
-        <div class="form-group"><label>Email</label><input type="email" name="donor_email" /></div>
-        <div class="form-group"><label>Church Family / District</label><input type="text" name="family_name" /></div>
-      </div>
+      <section class="bottom-sync-section" id="momoSyncSection" aria-label="Treasury Sync and MoMo Payment">
+        <div class="sync-header">
+          <h2>Bethel SDA Church Kyanja — synced directly with the Treasury Portal</h2>
+          <p>Tap a network card below to dial the merchant USSD code with your envelope total.</p>
+        </div>
 
-      <button type="submit" class="btn btn-gold" style="width: 100%; padding: 12px;">Submit Official Tithe &amp; Offering Envelope</button>
+        <div class="momo-strip">
+          <button type="button" class="momo-dial-card mtn" id="mtnDialCard" onclick="dialMerchant('mtn')">
+            <div>
+              <span class="momo-badge">MTN MoMoPay</span>
+              <small>Dial *165*3# &rarr; Merchant <%= mtnCode %></small>
+              <strong>Merchant <%= mtnCode %></strong>
+              <span class="momo-dial-hint" id="mtnDialHint">Enter amount &amp; PIN after dialing</span>
+            </div>
+            <i class="fas fa-phone-volume" style="font-size:1.4rem;"></i>
+          </button>
+
+          <button
+            type="button"
+            class="momo-dial-card airtel <%= airtelCode === 'Coming Soon' ? 'is-disabled' : '' %>"
+            id="airtelDialCard"
+            onclick="dialMerchant('airtel')"
+          >
+            <div>
+              <span class="momo-badge">Airtel Money Pay</span>
+              <small>Dial *185*9# &rarr; Merchant <%= airtelCode %></small>
+              <strong><%= airtelCode %></strong>
+              <span class="momo-dial-hint" id="airtelDialHint">
+                <%= airtelCode === 'Coming Soon' ? 'Merchant line not active yet' : 'Enter reference & PIN after dialing' %>
+              </span>
+            </div>
+            <i class="fas fa-signal" style="font-size:1.4rem;"></i>
+          </button>
+        </div>
+
+        <div id="smsCaptureBlock">
+          <div class="sms-capture-head">
+            <h3><i class="fas fa-sms"></i> Capture / Paste MoMo SMS for Auto-Fill &amp; Auto-Submit</h3>
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;font-weight:700;cursor:pointer;color:var(--env-muted);">
+              <input type="checkbox" id="autoSubmitToggle" checked /> Auto-submit to Treasury after parsing
+            </label>
+          </div>
+          <textarea
+            id="smsRawInput"
+            name="sms_raw"
+            class="sms-textarea"
+            placeholder="Paste MTN/Airtel SMS here (e.g. 'You have paid UGX 50,000 to BETHEL SDA KYANJA. Txn Id: 123456789. Tithe')"
+          ></textarea>
+        </div>
+
+        <div class="sms-actions">
+          <div class="sms-btn-group">
+            <button type="button" class="t-btn" id="pasteClipboardBtn" onclick="pasteSmsFromClipboard()">
+              <i class="fas fa-clipboard btn-icon"></i>
+              <span class="btn-spinner"></span>
+              Paste from Clipboard
+            </button>
+            <button type="button" class="t-btn t-btn-primary" id="parseFillBtn" onclick="parseAndFillSms(false)">
+              <i class="fas fa-magic btn-icon"></i>
+              <span class="btn-spinner"></span>
+              Parse &amp; Fill Envelope
+            </button>
+            <button type="button" class="t-btn t-btn-gold" id="parseSubmitBtn" onclick="parseAndFillSms(true)">
+              <i class="fas fa-paper-plane btn-icon"></i>
+              <span class="btn-spinner"></span>
+              Parse &amp; Auto-Submit
+            </button>
+            <button type="button" class="t-btn t-btn-airtel" id="submitTreasuryBtn" onclick="submitManualEnvelope()">
+              <i class="fas fa-check btn-icon"></i>
+              <span class="btn-spinner"></span>
+              Submit to Treasury
+            </button>
+          </div>
+          <span id="smsParseStatus" class="sms-status">Ready.</span>
+        </div>
+      </section>
     </form>
   </div>
-</main>
 
-<script>
-  (function () {
-    const mtnCode = '<%= activeMtn %>';
-    const airtelCode = '<%= activeAirtel %>';
-    const inputs = document.querySelectorAll('.tithe-field');
-    const totalDisplay = document.getElementById('totalDisplay');
-    const mtnBtn = document.getElementById('mtnDialBtn');
-    const airtelBtn = document.getElementById('airtelDialBtn');
-    const mtnPreview = document.getElementById('mtnPreview');
-    const airtelPreview = document.getElementById('airtelPreview');
+  <div class="submit-confirm-overlay" id="submitConfirmOverlay">
+    <div class="submit-confirm-card">
+      <div class="submit-confirm-icon"><i class="fas fa-check"></i></div>
+      <h3>Envelope Submitted</h3>
+      <p>Your contribution has been received and synced to the Treasury Portal.</p>
+      <div class="confirm-ref" id="confirmRefDisplay">Ref: —</div>
+      <button type="button" class="t-btn t-btn-primary" onclick="closeSubmitConfirm()">Done</button>
+    </div>
+  </div>
 
-    function recalc() {
-      let sum = 0;
-      inputs.forEach(inp => {
-        const val = parseFloat(inp.value);
-        if (!isNaN(val) && val > 0) sum += val;
+  <%- include('../partials/footer') %>
+
+  <script>
+    (function () {
+      const MTN_CODE = <%- JSON.stringify(String(mtnCode)) %>;
+      const AIRTEL_CODE = <%- JSON.stringify(String(airtelCode)) %>;
+      const DEVICE_PREFILL_KEY = 'bethel_tithe_device_profile_v1';
+      const THEME_KEY = 'bethel_tithe_theme_v1';
+      const SUBMITTED_GUARD_KEY = 'bethel_tithe_submitted_locks_v1';
+
+      const form = document.getElementById('titheEnvelopeForm');
+      const errorBox = document.getElementById('titheValidationError');
+      const smsInput = document.getElementById('smsRawInput');
+      const momoSyncSection = document.getElementById('momoSyncSection');
+      const envFooterNote = document.getElementById('envFooterNote');
+      const footerSubmitTreasuryBtn = document.getElementById('footerSubmitTreasuryBtn');
+      const paymentSelect = document.getElementById('paymentMethod');
+      const statusEl = document.getElementById('smsParseStatus');
+      const autoToggle = document.getElementById('autoSubmitToggle');
+      const amtInputs = Array.from(document.querySelectorAll('.env-amt'));
+      const confirmOverlay = document.getElementById('submitConfirmOverlay');
+      const confirmRefDisplay = document.getElementById('confirmRefDisplay');
+
+      const parseFillBtn = document.getElementById('parseFillBtn');
+      const parseSubmitBtn = document.getElementById('parseSubmitBtn');
+      const submitTreasuryBtn = document.getElementById('submitTreasuryBtn');
+      const pasteClipboardBtn = document.getElementById('pasteClipboardBtn');
+
+      let isSubmitting = false;
+      let isPageLockedByReceipt = false;
+      let pasteAutoTimer = null;
+
+      const requiredFields = [
+        { id: 'donorName', label: 'Name' },
+        { id: 'district', label: 'District' },
+        { id: 'churchName', label: 'Church' },
+        { id: 'donorPhone', label: 'Tel:' },
+        { id: 'familyName', label: 'Family' },
+        { id: 'paymentMethod', label: 'Payment Method' }
+      ];
+
+      function applyTheme(theme) {
+        const wrap = document.getElementById('tithePageWrap');
+        if (theme === 'dark') {
+          wrap.setAttribute('data-theme', 'dark');
+          document.getElementById('themeToggleIcon').className = 'fas fa-sun';
+          document.getElementById('themeToggleLabel').textContent = 'Light mode';
+        } else {
+          wrap.removeAttribute('data-theme');
+          document.getElementById('themeToggleIcon').className = 'fas fa-moon';
+          document.getElementById('themeToggleLabel').textContent = 'Dark mode';
+        }
+        try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+      }
+      window.toggleTheme = function () {
+        const isDark = document.getElementById('tithePageWrap').getAttribute('data-theme') === 'dark';
+        applyTheme(isDark ? 'light' : 'dark');
+      };
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = 'block';
+        errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.style.display = 'none';
+      }
+
+      function recalcTotal() {
+        const sum = amtInputs.reduce((acc, inp) => acc + (Number(inp.value) || 0), 0);
+        const formatted = sum.toLocaleString('en-UG');
+        document.getElementById('envelopeTotalCell').textContent = formatted;
+        document.getElementById('footerTotalDisplay').textContent = 'UGX ' + formatted;
+        const mtnHint = document.getElementById('mtnDialHint');
+        if (mtnHint) {
+          mtnHint.textContent = sum > 0
+            ? `Code *165*3# · Merchant ${MTN_CODE} · UGX ${formatted}`
+            : 'Enter an amount above, then tap to dial';
+        }
+        return sum;
+      }
+      amtInputs.forEach((inp) => inp.addEventListener('input', recalcTotal));
+
+      window.syncPaymentMethodUI = function () {
+        const method = paymentSelect.value;
+        const isCashOrEnvelope = method === 'Cash' || method === 'Envelope';
+        momoSyncSection.classList.toggle('is-hidden', isCashOrEnvelope);
+        footerSubmitTreasuryBtn.classList.toggle('is-hidden', !isCashOrEnvelope);
+        envFooterNote.classList.toggle('is-hidden', isCashOrEnvelope);
+        if (isCashOrEnvelope) {
+          smsInput.value = '';
+        }
+      };
+
+      window.dialMerchant = function (network) {
+        const amount = Math.round(recalcTotal());
+        if (amount <= 0) {
+          showError('Enter an envelope amount greater than 0 UGX before dialing.');
+          return;
+        }
+        clearError();
+
+        let ussd = '';
+        if (network === 'mtn') {
+          paymentSelect.value = 'MTN MoMo Merchant';
+          ussd = `*165*3#${MTN_CODE}*${amount}#`;
+        } else {
+          if (!AIRTEL_CODE || AIRTEL_CODE === 'Coming Soon') {
+            statusEl.textContent = 'Airtel Money Merchant is coming soon.';
+            statusEl.className = 'sms-status is-error';
+            return;
+          }
+          paymentSelect.value = 'Airtel Money Merchant';
+          ussd = `*185*9#${AIRTEL_CODE}#`;
+        }
+        syncPaymentMethodUI();
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ussd).catch(() => {});
+        }
+        window.location.href = 'tel:' + encodeURIComponent(ussd);
+      };
+
+      function loadDeviceProfile() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(DEVICE_PREFILL_KEY) || 'null');
+          if (!saved) return;
+          const map = {
+            donorName: saved.donor_name,
+            regNo: saved.reg_no,
+            district: saved.district,
+            churchName: saved.church_name,
+            donorPhone: saved.donor_phone,
+            donorEmail: saved.donor_email,
+            familyName: saved.family_name,
+            paymentMethod: saved.payment_method
+          };
+          Object.entries(map).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el && val) el.value = val;
+          });
+        } catch (_) {}
+      }
+      function saveDeviceProfile() {
+        try {
+          localStorage.setItem(DEVICE_PREFILL_KEY, JSON.stringify({
+            donor_name: document.getElementById('donorName').value.trim(),
+            reg_no: document.getElementById('regNo').value.trim(),
+            district: document.getElementById('district').value.trim(),
+            church_name: document.getElementById('churchName').value.trim(),
+            donor_phone: document.getElementById('donorPhone').value.trim(),
+            donor_email: document.getElementById('donorEmail').value.trim(),
+            family_name: document.getElementById('familyName').value.trim(),
+            payment_method: paymentSelect.value.trim()
+          }));
+        } catch (_) {}
+      }
+
+      function validateEnvelope() {
+        clearError();
+        const missing = requiredFields
+          .filter((f) => !String(document.getElementById(f.id)?.value || '').trim())
+          .map((f) => f.label);
+
+        if (missing.length) {
+          showError('Please fill in all required fields before submitting: ' + missing.join(', ') + '.');
+          return false;
+        }
+        if (recalcTotal() <= 0) {
+          showError('Please enter an amount greater than 0 UGX in at least one envelope line.');
+          return false;
+        }
+        return true;
+      }
+
+      function detectFieldName(text) {
+        const t = text.toLowerCase();
+        if (/\btithe\b/.test(t)) return 'tithe_amount';
+        if (/camp\s*meeting\s*exp/.test(t)) return 'camp_meeting_exp';
+        if (/camp\s*meeting/.test(t)) return 'camp_meeting_offering';
+        if (/13th\s*sabbath/.test(t)) return 'thirteenth_sabbath';
+        if (/prime\s*radio/.test(t)) return 'prime_radio';
+        if (/hope\s*channel/.test(t)) return 'hope_channel';
+        if (/kireka/.test(t)) return 'kireka_hospital';
+        if (/sabbath\s*school/.test(t)) return 'sabbath_school';
+        if (/thanks\s*giving|thanksgiving/.test(t)) return 'thanksgiving';
+        if (/\bdivine\b/.test(t)) return 'divine_offering';
+        if (/building/.test(t)) return 'local_church_building';
+        if (/\blunch\b/.test(t)) return 'lunch_offering';
+        if (/welfare|social/.test(t)) return 'social_welfare';
+        if (/evangel/.test(t)) return 'evangelism';
+        return null;
+      }
+
+      function parseSmsText(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return null;
+        const amtMatch = text.match(/(?:ugx|shs|ush)?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,})/i);
+        const amount = amtMatch ? Number(amtMatch[1].replace(/,/g, '')) : 0;
+        const refMatch = text.match(/(?:txn\s*id|trans(?:action)?\s*(?:id|ref)?|ref|tid)[:\s#-]*([A-Za-z0-9_-]{5,})/i);
+        const txRef = refMatch ? refMatch[1] : '';
+        const targetField = detectFieldName(text) || 'tithe_amount';
+        return { amount, txRef, targetField };
+      }
+
+      function getSubmissionFingerprint(ref) {
+        const total = recalcTotal();
+        const dateVal = document.getElementById('sabbathDate')?.value || '';
+        const phoneVal = (document.getElementById('donorPhone')?.value || '').trim();
+        const methodVal = paymentSelect.value || '';
+        const cleanRef = String(ref || '').trim().toUpperCase();
+        return cleanRef ? `REF:${cleanRef}` : `MANUAL:${dateVal}|${phoneVal}|${methodVal}|${total}`;
+      }
+
+      function isAlreadyLocked(fingerprint) {
+        try {
+          const locks = JSON.parse(localStorage.getItem(SUBMITTED_GUARD_KEY) || '[]');
+          return Array.isArray(locks) && locks.includes(fingerprint);
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function recordSubmissionLock(fingerprint) {
+        try {
+          const locks = JSON.parse(localStorage.getItem(SUBMITTED_GUARD_KEY) || '[]');
+          const next = Array.isArray(locks) ? locks : [];
+          if (fingerprint && !next.includes(fingerprint)) {
+            next.push(fingerprint);
+            localStorage.setItem(SUBMITTED_GUARD_KEY, JSON.stringify(next.slice(-100)));
+          }
+        } catch (_) {}
+      }
+
+      function lockSubmitButtons(messageText, isError) {
+        isSubmitting = true;
+        [parseFillBtn, parseSubmitBtn, submitTreasuryBtn, footerSubmitTreasuryBtn, pasteClipboardBtn].forEach((btn) => {
+          if (!btn) return;
+          btn.classList.add('is-locked');
+          btn.disabled = true;
+        });
+        if (messageText) {
+          statusEl.textContent = messageText;
+          statusEl.className = isError ? 'sms-status is-error' : 'sms-status is-success';
+        }
+      }
+
+      function setButtonLoading(btn, loading) {
+        if (!btn) return;
+        btn.classList.toggle('is-loading', loading);
+        btn.disabled = loading || btn.classList.contains('is-locked');
+      }
+
+      function performSubmit(btn, ref) {
+        const fingerprint = getSubmissionFingerprint(ref);
+        if (isSubmitting || isPageLockedByReceipt || isAlreadyLocked(fingerprint)) {
+          lockSubmitButtons('Already submitted — duplicate submission blocked.', true);
+          return;
+        }
+        recordSubmissionLock(fingerprint);
+        lockSubmitButtons('Submitting to Treasury Portal... buttons locked.', false);
+        setButtonLoading(btn, true);
+        saveDeviceProfile();
+
+        setTimeout(function () {
+          form.submit();
+          confirmRefDisplay.textContent = 'Ref: ' + (ref || paymentSelect.value);
+          confirmOverlay.classList.add('show');
+        }, 300);
+      }
+
+      window.closeSubmitConfirm = function () {
+        confirmOverlay.classList.remove('show');
+      };
+
+      window.startFreshEnvelope = function () {
+        window.location.href = '/tithe';
+      };
+
+      window.submitManualEnvelope = function () {
+        if (isSubmitting || isPageLockedByReceipt) return;
+        if (!validateEnvelope()) return;
+        const existingRef = (document.getElementById('txnRefInput')?.value || '').trim();
+        const activeBtn = paymentSelect.value === 'Cash' || paymentSelect.value === 'Envelope'
+          ? footerSubmitTreasuryBtn
+          : submitTreasuryBtn;
+        performSubmit(activeBtn, existingRef);
+      };
+
+      window.parseAndFillSms = function (forceSubmit) {
+        if (isSubmitting || isPageLockedByReceipt) return;
+        const raw = smsInput.value || '';
+        const parsed = parseSmsText(raw);
+        if (!parsed || !parsed.amount) {
+          statusEl.textContent = 'Could not detect a UGX amount in that SMS.';
+          statusEl.className = 'sms-status is-error';
+          return;
+        }
+        if (/airtel/i.test(raw)) {
+          paymentSelect.value = 'Airtel Money Merchant';
+        } else if (/mtn|momo/i.test(raw)) {
+          paymentSelect.value = 'MTN MoMo Merchant';
+        }
+        syncPaymentMethodUI();
+
+        const fieldEl = form.querySelector(`[name="${parsed.targetField}"]`);
+        if (fieldEl) fieldEl.value = String(parsed.amount);
+        if (parsed.txRef) document.getElementById('txnRefInput').value = parsed.txRef;
+
+        const total = recalcTotal();
+        statusEl.textContent = `Filled UGX ${parsed.amount.toLocaleString('en-UG')} (Total: UGX ${total.toLocaleString('en-UG')}).`;
+        statusEl.className = 'sms-status';
+
+        const shouldSubmit = Boolean(forceSubmit) || Boolean(autoToggle && autoToggle.checked);
+        if (!shouldSubmit) return;
+        if (!validateEnvelope()) return;
+
+        performSubmit(forceSubmit ? parseSubmitBtn : parseFillBtn, parsed.txRef || '');
+      };
+
+      smsInput.addEventListener('paste', function () {
+        clearTimeout(pasteAutoTimer);
+        pasteAutoTimer = setTimeout(function () {
+          if (!isSubmitting && !isPageLockedByReceipt && autoToggle && autoToggle.checked) {
+            window.parseAndFillSms(false);
+          }
+        }, 120);
       });
-      const rounded = Math.round(sum);
-      totalDisplay.textContent = 'UGX ' + rounded.toLocaleString();
-      mtnBtn.href = rounded > 0 ? `tel:*165*3*${mtnCode}*${rounded}%23` : `tel:*165*3*${mtnCode}%23`;
-      airtelBtn.href = rounded > 0 ? `tel:*185*9*${airtelCode}*${rounded}%23` : `tel:*185*9*${airtelCode}%23`;
-      mtnPreview.textContent = rounded > 0 ? `Dial *165*3*${mtnCode}*${rounded}#` : `Dial *165*3*${mtnCode}#`;
-      airtelPreview.textContent = rounded > 0 ? `Dial *185*9*${airtelCode}*${rounded}#` : `Dial *185*9*${airtelCode}#`;
-    }
-    inputs.forEach(inp => inp.addEventListener('input', recalc));
-    recalc();
 
-    const smsBox = document.getElementById('smsPasteBox');
-    const refInput = document.getElementById('transactionRefInput');
-    const methodSelect = document.getElementById('paymentMethodSelect');
-    smsBox.addEventListener('input', () => {
-      const text = smsBox.value || '';
-      const match = text.match(/(?:ID|Ref|Txn|Transaction)[:\s#-]*([A-Z0-9]{6,20})/i) || text.match(/\b([0-9]{9,15})\b/);
-      if (match && match[1]) refInput.value = match[1];
-      if (/airtel/i.test(text)) methodSelect.value = 'Airtel Money Merchant';
-      else if (/mtn|momo/i.test(text)) methodSelect.value = 'MTN MoMo Merchant';
-    });
-  })();
-</script>
+      window.pasteSmsFromClipboard = async function () {
+        if (isSubmitting || isPageLockedByReceipt) return;
+        try {
+          const clip = await navigator.clipboard.readText();
+          if (!clip) {
+            statusEl.textContent = 'Clipboard is empty.';
+            statusEl.className = 'sms-status is-error';
+            return;
+          }
+          smsInput.value = clip;
+          window.parseAndFillSms(Boolean(autoToggle && autoToggle.checked));
+        } catch (_) {
+          statusEl.textContent = 'Clipboard permission blocked — paste SMS into the box.';
+          statusEl.className = 'sms-status is-error';
+        }
+      };
 
-<%- include('../partials/footer') %>
+      try {
+        applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+      } catch (_) {}
+
+      loadDeviceProfile();
+      syncPaymentMethodUI();
+      recalcTotal();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('submitted') === '1') {
+        isPageLockedByReceipt = true;
+        lockSubmitButtons('Submitted — click "New Envelope" above to record another offering.', false);
+      } else if (params.get('sms')) {
+        smsInput.value = params.get('sms');
+        window.parseAndFillSms(params.get('autosubmit') === '1');
+      }
+
+      window.addEventListener('beforeunload', function () {
+        isSubmitting = false;
+      });
+    })();
+  </script>
+</body>
+</html>
