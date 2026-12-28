@@ -1,0 +1,45 @@
+<form action="/admin/leadership/assign" method="POST" style="display:grid;gap:12px;">
+  <div>
+    <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:4px;">
+      Registered member (required — add in Sabbath Attendance first) *
+    </label>
+    <select name="member_id" required style="width:100%;padding:9px 10px;border:1px solid #e6e8f0;border-radius:8px;">
+      <option value="">Choose an existing member</option>
+      <% (members || []).forEach(m => { %>
+        <option value="<%= m.id %>"><%= m.full_name %> (<%= m.family_name || 'No family' %>)</option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+    <div>
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:4px;">Role</label>
+      <select name="role" style="width:100%;padding:9px 10px;border:1px solid #e6e8f0;border-radius:8px;">
+        <option value="Elder">Elder</option>
+        <option value="Deacon">Deacon</option>
+        <option value="Deaconess">Deaconess</option>
+        <option value="Member">Member</option>
+      </select>
+    </div>
+    <div>
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:4px;">Card title</label>
+      <input type="text" name="card_title" placeholder="e.g., First Elder / Head Deacon" style="width:100%;padding:9px 10px;border:1px solid #e6e8f0;border-radius:8px;" />
+    </div>
+  </div>
+
+  <div>
+    <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:4px;">Card bio / note</label>
+    <textarea name="card_bio" rows="2" placeholder="Short text shown on the public/admin card..." style="width:100%;padding:9px 10px;border:1px solid #e6e8f0;border-radius:8px;"></textarea>
+  </div>
+
+  <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.85rem;">
+    <input type="checkbox" name="is_visible" value="1" checked />
+    <span>Show card on website</span>
+  </label>
+
+  <div style="display:flex;justify-content:flex-end;">
+    <button type="submit" style="background:#4c2a6b;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;">
+      Save card details
+    </button>
+  </div>
+</form>

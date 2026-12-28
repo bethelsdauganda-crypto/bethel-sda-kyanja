@@ -1,84 +1,85 @@
 <%- include('../partials/header') %>
 
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
-  <div>
-    <h1 style="color: var(--primary);">Treasury Portal — Tithe &amp; Offerings Report</h1>
-    <p style="color: var(--muted);">Restricted access for Bethel SDA Church Kyanja Treasurers only.</p>
+<main class="container" style="max-width: 1180px; margin: 0 auto; padding: 24px 16px;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.6rem;">Treasury Portal</h1>
+      <p style="color: var(--muted); font-size: 0.9rem;">Manage Mobile Money merchant codes and review submitted tithe &amp; offering envelopes.</p>
+    </div>
+    <a href="/admin/logout" class="btn btn-danger btn-sm">Logout</a>
   </div>
-  <a href="/admin/logout" class="btn btn-danger">Logout</a>
-</div>
 
-<%
-  let sumTrust = 0, sumTithe = 0, sumCombined = 0, sumOther = 0, grandTotal = 0;
-  tithes.forEach(t => {
-    const tithe = Number(t.tithe_amount || 0);
-    const trustRest = Number(t.camp_meeting_offering || 0) + Number(t.thirteenth_sabbath || 0) +
-      Number(t.prime_radio || 0) + Number(t.hope_channel || 0) + Number(t.kireka_hospital || 0);
-    const combined = Number(t.sabbath_school || 0) + Number(t.thanksgiving || 0) + Number(t.divine_offering || 0);
-    const other = Number(t.local_church_building || 0) + Number(t.lunch_offering || 0) +
-      Number(t.social_welfare || 0) + Number(t.camp_meeting_exp || 0) + Number(t.evangelism || 0) +
-      Number(t.other_custom_1_amount || 0) + Number(t.other_custom_2_amount || 0) + Number(t.other_custom_3_amount || 0);
+  <!-- EDITABLE MOMO MERCHANT CODES -->
+  <div class="card" style="margin-bottom: 24px;">
+    <h3 style="color: var(--gold); margin-bottom: 8px;">Mobile Money Merchant Codes</h3>
+    <% if (typeof codesSaved !== 'undefined' && codesSaved) { %>
+      <p style="color: #2e7d32; font-weight: 700; margin-bottom: 10px;">Merchant codes updated successfully!</p>
+    <% } %>
+    <form action="/admin/treasury/codes" method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end;">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label>MTN MoMo Merchant Code</label>
+        <input type="text" name="mtn_merchant_code" value="<%= (settings && settings.mtn_merchant_code) || mtnMerchant || '' %>" required />
+      </div>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label>Airtel Money Merchant Code</label>
+        <input type="text" name="airtel_merchant_code" value="<%= (settings && settings.airtel_merchant_code) || airtelMerchant || '' %>" required />
+      </div>
+      <button type="submit" class="btn btn-gold btn-sm">Save MoMo Codes</button>
+    </form>
+  </div>
 
-    sumTithe += tithe;
-    sumTrust += (tithe + trustRest);
-    sumCombined += combined;
-    sumOther += other;
-    grandTotal += Number(t.total_amount || 0);
-  });
-%>
-
-<div class="grid" style="margin-bottom: 18px;">
-  <div class="card"><strong>Tithe (10%)</strong><div style="font-size: 1.25rem; color: var(--primary); font-weight: 800;">UGX <%= sumTithe.toLocaleString() %></div></div>
-  <div class="card"><strong>Total Trust Fund</strong><div style="font-size: 1.25rem; color: var(--primary); font-weight: 800;">UGX <%= sumTrust.toLocaleString() %></div></div>
-  <div class="card"><strong>Combined Offerings</strong><div style="font-size: 1.25rem; color: var(--secondary); font-weight: 800;">UGX <%= sumCombined.toLocaleString() %></div></div>
-  <div class="card"><strong>Other Local Offerings</strong><div style="font-size: 1.25rem; color: var(--secondary); font-weight: 800;">UGX <%= sumOther.toLocaleString() %></div></div>
-  <div class="card duty-card"><strong>Grand Total Reported</strong><div style="font-size: 1.25rem; color: var(--secondary); font-weight: 800;">UGX <%= grandTotal.toLocaleString() %></div></div>
-</div>
-
-<div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Member / Family</th>
-        <th>Tithe (10%)</th>
-        <th>Trust Fund</th>
-        <th>Combined</th>
-        <th>Other Offerings</th>
-        <th>Total (UGX)</th>
-        <th>Method &amp; Ref</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% if (tithes.length === 0) { %>
-        <tr><td colspan="8">No online CUC envelopes submitted yet.</td></tr>
-      <% } %>
-      <% tithes.forEach(t => { %>
-        <%
-          const rowTrust = Number(t.tithe_amount || 0) + Number(t.camp_meeting_offering || 0) + Number(t.thirteenth_sabbath || 0) +
-            Number(t.prime_radio || 0) + Number(t.hope_channel || 0) + Number(t.kireka_hospital || 0);
-          const rowCombined = Number(t.sabbath_school || 0) + Number(t.thanksgiving || 0) + Number(t.divine_offering || 0);
-          const rowOther = Number(t.local_church_building || 0) + Number(t.lunch_offering || 0) +
-            Number(t.social_welfare || 0) + Number(t.camp_meeting_exp || 0) + Number(t.evangelism || 0) +
-            Number(t.other_custom_1_amount || 0) + Number(t.other_custom_2_amount || 0) + Number(t.other_custom_3_amount || 0);
-        %>
-        <tr>
-          <td><%= new Date(t.sabbath_date).toLocaleDateString() %></td>
-          <td>
-            <strong><%= t.donor_name %></strong>
-            <% if (t.family_name) { %><br><small>Family: <%= t.family_name %></small><% } %>
-            <br><small><%= t.donor_phone %></small>
-          </td>
-          <td><%= Number(t.tithe_amount || 0).toLocaleString() %></td>
-          <td><%= rowTrust.toLocaleString() %></td>
-          <td><%= rowCombined.toLocaleString() %></td>
-          <td><%= rowOther.toLocaleString() %></td>
-          <td><strong><%= Number(t.total_amount || 0).toLocaleString() %></strong></td>
-          <td><%= t.payment_method %><br><small><%= t.transaction_ref %></small></td>
-        </tr>
-      <% }) %>
-    </tbody>
-  </table>
-</div>
+  <!-- SUBMITTED ENVELOPES -->
+  <div class="card" style="overflow-x: auto;">
+    <h3 style="color: var(--gold); margin-bottom: 12px;">Recent Tithe &amp; Offering Envelopes</h3>
+    <% if (!tithes || tithes.length === 0) { %>
+      <p style="color: var(--muted);">No envelopes submitted yet.</p>
+    <% } else { %>
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border); text-align: left;">
+            <th style="padding: 8px;">Date</th>
+            <th style="padding: 8px;">Donor</th>
+            <th style="padding: 8px;">Phone</th>
+            <th style="padding: 8px;">Method</th>
+            <th style="padding: 8px;">Ref ID</th>
+            <th style="padding: 8px; text-align: right;">Tithe</th>
+            <th style="padding: 8px; text-align: right;">Building</th>
+            <th style="padding: 8px; text-align: right;">Other</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% tithes.forEach(t => {
+            const otherSum =
+              (Number(t.camp_meeting_offering) || 0) +
+              (Number(t.thirteenth_sabbath) || 0) +
+              (Number(t.prime_radio) || 0) +
+              (Number(t.hope_channel) || 0) +
+              (Number(t.kireka_hospital) || 0) +
+              (Number(t.sabbath_school) || 0) +
+              (Number(t.thanksgiving) || 0) +
+              (Number(t.divine_offering) || 0) +
+              (Number(t.lunch_offering) || 0) +
+              (Number(t.social_welfare) || 0) +
+              (Number(t.evangelism) || 0) +
+              (Number(t.other_custom_1_amount) || 0) +
+              (Number(t.other_custom_2_amount) || 0) +
+              (Number(t.other_custom_3_amount) || 0);
+          %>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 8px;"><%= t.sabbath_date || '' %></td>
+              <td style="padding: 8px;"><strong><%= t.donor_name %></strong></td>
+              <td style="padding: 8px;"><%= t.donor_phone || '-' %></td>
+              <td style="padding: 8px;"><%= t.payment_method || '-' %></td>
+              <td style="padding: 8px;"><code><%= t.transaction_ref || '-' %></code></td>
+              <td style="padding: 8px; text-align: right;"><%= (Number(t.tithe_amount) || 0).toLocaleString() %></td>
+              <td style="padding: 8px; text-align: right;"><%= (Number(t.local_church_building) || 0).toLocaleString() %></td>
+              <td style="padding: 8px; text-align: right;"><%= otherSum.toLocaleString() %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+</main>
 
 <%- include('../partials/footer') %>

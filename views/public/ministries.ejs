@@ -1,0 +1,161 @@
+<%- include('../partials/header') %>
+
+<style>
+  .ministries-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 24px 0 48px;
+  }
+  .ministry-banner-card {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(12, 35, 64, 0.14);
+    scroll-margin-top: 90px;
+  }
+  .ministry-banner-media {
+    width: 100%;
+    height: 100%;
+    min-height: 230px;
+    background: rgba(12, 35, 64, 0.08);
+  }
+  .ministry-banner-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .ministry-banner-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 230px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold);
+    font-size: 2.2rem;
+  }
+  .ministry-banner-body {
+    padding: 22px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: left;
+  }
+  .ministry-banner-title {
+    margin: 0 0 8px;
+    font-size: 1.35rem;
+    color: var(--text);
+  }
+  .ministry-banner-desc {
+    margin: 0;
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 0.96rem;
+    white-space: pre-line;
+  }
+  .ministry-banner-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .ministry-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ministry-meta-item a {
+    color: var(--gold);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .ministry-meta-item a:hover {
+    text-decoration: underline;
+  }
+  @media (max-width: 768px) {
+    .ministry-banner-card {
+      grid-template-columns: 1fr;
+    }
+    .ministry-banner-media,
+    .ministry-banner-placeholder {
+      height: 220px;
+      min-height: 220px;
+    }
+  }
+</style>
+
+<main class="container">
+  <div class="section-header" style="text-align: center;">
+    <h2>All Ministries</h2>
+    <p style="color: var(--muted);">
+      Discover how each department and ministry at Bethel SDA Church Kyanja serves God and our community.
+    </p>
+  </div>
+
+  <% if (!ministries || ministries.length === 0) { %>
+    <div class="card" style="text-align: center;">
+      <p style="color: var(--muted);">No ministries have been published yet.</p>
+    </div>
+  <% } else { %>
+    <div class="ministries-stack">
+      <% ministries.forEach((m, idx) => {
+        const contactPerson = m.leader_name || m.contact_person || m.head_name || '';
+      %>
+        <article id="ministry-<%= m.id || (idx + 1) %>" class="ministry-banner-card">
+          <div class="ministry-banner-media">
+            <% if (m.image_url) { %>
+              <img src="<%= m.image_url %>" alt="<%= m.name %>" />
+            <% } else { %>
+              <div class="ministry-banner-placeholder">
+                <i class="fas fa-church"></i>
+              </div>
+            <% } %>
+          </div>
+
+          <div class="ministry-banner-body">
+            <div>
+              <h3 class="ministry-banner-title"><%= m.name %></h3>
+              <p class="ministry-banner-desc"><%= m.description || 'Details coming soon.' %></p>
+            </div>
+
+            <div class="ministry-banner-footer">
+              <% if (contactPerson) { %>
+                <span class="ministry-meta-item">
+                  <i class="fas fa-user" style="color: var(--gold);"></i>
+                  <span><strong>Contact:</strong> <%= contactPerson %></span>
+                </span>
+              <% } %>
+
+              <% if (m.contact_email) { %>
+                <span class="ministry-meta-item">
+                  <i class="fas fa-envelope" style="color: var(--gold);"></i>
+                  <a href="mailto:<%= m.contact_email %>"><%= m.contact_email %></a>
+                </span>
+              <% } %>
+
+              <% if (m.meeting_time) { %>
+                <span class="ministry-meta-item">
+                  <i class="fas fa-clock" style="color: var(--gold);"></i>
+                  <span><%= m.meeting_time %></span>
+                </span>
+              <% } %>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

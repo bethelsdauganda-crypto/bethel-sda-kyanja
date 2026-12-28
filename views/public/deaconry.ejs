@@ -1,53 +1,50 @@
 <%- include('../partials/header') %>
 
-<section class="hero">
-  <h1>Deaconry Department</h1>
-  <p>Serving the congregation in reverence, hospitality, church care, and Sabbath ordinance support.</p>
-</section>
-
-<h2 class="section-title">Active Deacons &amp; Deaconesses On Duty This Week</h2>
-<% if (activeDuty.length === 0) { %>
-  <div class="card"><p>No deacons or deaconesses are currently marked on duty for this week.</p></div>
-<% } else { %>
-  <div class="grid">
-    <% activeDuty.forEach(member => { const isFemale = member.gender === 'Female'; %>
-      <div class="card duty-card <%= isFemale ? 'card-female' : 'card-male' %>">
-        <span class="badge badge-duty">ON DUTY THIS SABBATH</span>
-        <img class="avatar <%= isFemale ? 'avatar-female' : 'avatar-male' %>" src="<%= member.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(member.full_name) + '&background=' + (isFemale ? '10b981' : '2563eb') + '&color=fff' %>" alt="<%= member.full_name %>" />
-        <h3><%= member.full_name %></h3>
-        <p style="color: var(--muted); font-weight: 600;"><%= member.deaconry_role || (isFemale ? 'Deaconess' : 'Deacon') %></p>
-        <% if (member.bio) { %>
-          <p style="margin-top: 6px; font-size: 0.9rem;"><%= member.bio %></p>
-        <% } %>
-        <p style="margin-top: 8px;"><strong>Phone:</strong> <a href="tel:<%= member.phone %>"><%= member.phone %></a></p>
-        <% if (member.whatsapp) { %>
-          <a class="btn btn-sm btn-gold" style="margin-top: 10px;" target="_blank" href="https://wa.me/<%= member.whatsapp.replace(/[^0-9]/g, '') %>">WhatsApp On-Duty</a>
-        <% } %>
-      </div>
-    <% }) %>
+<main class="container" style="text-align: center;">
+  <div class="section-header">
+    <h2>Deaconry Department</h2>
+    <% if (typeof sabbathDate !== 'undefined' && sabbathDate) { %>
+      <p style="color: var(--muted);">Sabbath duty rotation for <strong><%= sabbathDate %></strong></p>
+    <% } %>
   </div>
-<% } %>
 
-<h2 class="section-title">All Deacons &amp; Deaconesses</h2>
-<% if (allDeaconry.length === 0) { %>
-  <div class="card"><p>No deaconry members registered yet.</p></div>
-<% } else { %>
-  <div class="grid">
-    <% allDeaconry.forEach(member => { const isFemale = member.gender === 'Female'; %>
-      <div class="card <%= isFemale ? 'card-female' : 'card-male' %>">
-        <span class="badge"><%= member.deaconry_role || (isFemale ? 'Deaconess' : 'Deacon') %></span>
-        <img class="avatar <%= isFemale ? 'avatar-female' : 'avatar-male' %>" src="<%= member.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(member.full_name) + '&background=' + (isFemale ? '10b981' : '2563eb') + '&color=fff' %>" alt="<%= member.full_name %>" />
-        <h3><%= member.full_name %></h3>
-        <% if (member.bio) { %>
-          <p style="margin-top: 6px; font-size: 0.9rem;"><%= member.bio %></p>
-        <% } %>
-        <p style="margin-top: 8px;"><strong>Phone:</strong> <a href="tel:<%= member.phone %>"><%= member.phone %></a></p>
-        <% if (member.whatsapp) { %>
-          <a class="btn btn-sm <%= isFemale ? 'btn-gold' : '' %>" style="margin-top: 10px;" target="_blank" href="https://wa.me/<%= member.whatsapp.replace(/[^0-9]/g, '') %>">WhatsApp</a>
-        <% } %>
-      </div>
-    <% }) %>
-  </div>
-<% } %>
+  <% if (activeDuty && activeDuty.length > 0) { %>
+    <h3 style="margin-bottom: 14px;">On Duty This Sabbath</h3>
+    <div class="centered-row" style="margin-bottom: 36px;">
+      <% activeDuty.forEach(person => { %>
+        <div class="simple-card person-card">
+          <img class="person-img" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=0c2340&color=fff&size=400' %>" alt="<%= person.full_name %>" />
+          <h3><%= person.full_name %></h3>
+          <span class="badge"><%= person.deaconry_role || 'Deacon / Deaconess' %></span>
+          <div class="card-actions">
+            <% if (person.phone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>"><i class="fas fa-phone"></i></a><% } %>
+            <% if (person.whatsapp || person.phone) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>"><i class="fab fa-whatsapp"></i></a><% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <h3 style="margin-bottom: 14px;">All Deacons &amp; Deaconesses</h3>
+  <% if (!allDeaconry || allDeaconry.length === 0) { %>
+    <div class="card" style="max-width: 520px; margin: 0 auto;">
+      <p style="color: var(--muted);">No deaconry members added yet.</p>
+    </div>
+  <% } else { %>
+    <div class="centered-row">
+      <% allDeaconry.forEach(person => { %>
+        <div class="simple-card person-card">
+          <img class="person-img" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=c9972c&color=fff&size=400' %>" alt="<%= person.full_name %>" />
+          <h3><%= person.full_name %></h3>
+          <span class="badge"><%= person.deaconry_role || 'Deacon / Deaconess' %></span>
+          <div class="card-actions">
+            <% if (person.phone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>"><i class="fas fa-phone"></i></a><% } %>
+            <% if (person.whatsapp || person.phone) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>"><i class="fab fa-whatsapp"></i></a><% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
 
 <%- include('../partials/footer') %>

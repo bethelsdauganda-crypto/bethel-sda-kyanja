@@ -1,0 +1,666 @@
+<%
+  const regMode = (typeof mode !== 'undefined' && mode === 'modal') ? 'modal' : 'page';
+  const regFamilies = (typeof familyCounts !== 'undefined' && Array.isArray(familyCounts) && familyCounts.length)
+    ? familyCounts
+    : [
+        { name: 'Shepherds' }, { name: 'Apostles' }, { name: 'Prophets' },
+        { name: 'Kings' }, { name: 'Disciples' }, { name: 'Children' }, { name: 'Visitors' }
+      ];
+  const regClasses = (typeof churchClasses !== 'undefined' && Array.isArray(churchClasses) && churchClasses.length)
+    ? churchClasses
+    : [
+        'MG', 'MGTs', 'SYL', 'SYLTs', 'Bible Class',
+        'Lesson Class', "Children's Class", 'Pathfinder',
+        'Adventurer', 'Ambassadors'
+      ];
+  const regReturnTo = (typeof returnTo !== 'undefined' && returnTo)
+    ? returnTo
+    : 'attendance';
+%>
+
+<style data-mr-styles="1">
+  .mr-root {
+    --mr-accent: #4c2a6b;
+    --mr-accent-soft: #f2ecf8;
+    --mr-border: #e6e8f0;
+    --mr-text: #1f2430;
+    --mr-muted: #6c7282;
+    color: var(--mr-text);
+  }
+  .mr-section {
+    border: 1px solid var(--mr-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fafafe;
+    margin-bottom: 12px;
+  }
+  .mr-conditional {
+    background: #f4f0fa;
+    border-color: #d6c8eb;
+  }
+  .mr-section-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--mr-accent);
+    margin-bottom: 10px;
+  }
+  .mr-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .mr-span-2 { grid-column: 1 / -1; }
+  .mr-field label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--mr-muted);
+    margin-bottom: 4px;
+  }
+  .mr-field input,
+  .mr-field select,
+  .mr-field textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--mr-border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: #fff;
+    color: var(--mr-text);
+  }
+  .mr-check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 10px;
+  }
+  .mr-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.83rem;
+    cursor: pointer;
+  }
+  .mr-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .mr-link-btn {
+    background: none;
+    border: 0;
+    color: var(--mr-accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .mr-auto-note {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--mr-accent);
+    padding: 8px 10px;
+    background: var(--mr-accent-soft);
+    border-radius: 8px;
+  }
+  .mr-classes-box {
+    border: 1px solid var(--mr-border);
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .mr-classes-toggle {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: #fff;
+    border: 0;
+    font-size: 0.9rem;
+    color: var(--mr-text);
+    cursor: pointer;
+    text-align: left;
+  }
+  .mr-classes-panel {
+    display: none;
+    border-top: 1px solid var(--mr-border);
+    background: #fafafe;
+    padding: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 210px;
+    overflow-y: auto;
+  }
+  .mr-classes-box.open .mr-classes-panel { display: grid; }
+  .mr-class-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: #fff;
+    border: 1px solid var(--mr-border);
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  .mr-class-item input { width: auto; margin: 0; }
+  .mr-lookup-results { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .mr-lookup-item {
+    text-align: left;
+    border: 1px solid var(--mr-border);
+    background: #fff;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .mr-toast {
+    display: none;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .mr-toast.ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .mr-toast.err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .mr-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .mr-btn-primary {
+    background: #4c2a6b;
+    color: #fff;
+    border: 0;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mr-btn-soft {
+    background: #eceef4;
+    color: #1f2430;
+    border: 1px solid #e6e8f0;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mr-btn-outline {
+    background: #fff;
+    color: #1f2430;
+    border: 1px solid #e6e8f0;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  @media (max-width: 720px) {
+    .mr-grid-2, .mr-classes-panel { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="mr-root" data-mr-mode="<%= regMode %>">
+  <div class="mr-toast" role="status"></div>
+
+  <form action="/admin/attendance/members" method="POST" class="mr-form">
+    <input type="hidden" name="return_to" value="<%= regReturnTo %>" />
+    <input type="hidden" name="married_group" class="mr-group-hidden" value="" />
+    <input type="hidden" name="partner_id" class="mr-partner-id" value="" />
+    <input type="hidden" name="father_id" class="mr-father-id" value="" />
+    <input type="hidden" name="mother_id" class="mr-mother-id" value="" />
+
+    <div class="mr-section">
+      <div class="mr-section-title">Identity &amp; Family</div>
+      <div class="mr-grid-2">
+        <div class="mr-field">
+          <label>Full name *</label>
+          <input type="text" name="full_name" class="mr-full-name" placeholder="e.g., Conrad Mubiru" required />
+        </div>
+        <div class="mr-field">
+          <label>Family *</label>
+          <select name="family_name" class="mr-family" required>
+            <option value="">Choose a family</option>
+            <% regFamilies.forEach(fam => { %>
+              <option value="<%= fam.name %>"><%= fam.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="mr-field">
+          <label>Gender *</label>
+          <select name="gender" class="mr-gender">
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+          </select>
+        </div>
+        <div class="mr-field">
+          <label>Age category *</label>
+          <select name="age_group" class="mr-age-group">
+            <option value="Adult">Adult</option>
+            <option value="Youth / Ambassador">Youth / Ambassador</option>
+            <option value="Child">Child</option>
+          </select>
+        </div>
+      </div>
+      <div class="mr-check-row">
+        <label class="mr-checkbox">
+          <input type="checkbox" name="is_child" class="mr-is-child" value="1" />
+          <span>Registering as a <strong>Child</strong> (counted among children)</span>
+        </label>
+        <label class="mr-checkbox">
+          <input type="checkbox" name="is_visitor" class="mr-is-visitor" value="1" />
+          <span>Visitor</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="mr-section">
+      <div class="mr-section-title">Contact &amp; WhatsApp</div>
+      <div class="mr-grid-2">
+        <div class="mr-field">
+          <label>Primary phone number *</label>
+          <input type="text" name="phone" class="mr-phone" placeholder="0772123456" required />
+        </div>
+        <div class="mr-field">
+          <div class="mr-label-row">
+            <label style="margin:0;">WhatsApp number</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="button" class="mr-link-btn mr-copy-wa">Same as phone</button>
+              <label class="mr-checkbox" style="font-size:0.75rem;">
+                <input type="checkbox" class="mr-skip-wa" /> Skip
+              </label>
+            </div>
+          </div>
+          <input type="text" name="whatsapp" class="mr-whatsapp" placeholder="256772123456" />
+        </div>
+        <div class="mr-field mr-span-2">
+          <label>Residence / Zone in Kyanja</label>
+          <input type="text" name="residence" class="mr-residence" placeholder="e.g., Masooli / Kyanja" />
+        </div>
+      </div>
+    </div>
+
+    <div class="mr-section">
+      <div class="mr-section-title">Marital Status, Adventist Group &amp; Classes</div>
+      <div class="mr-grid-2">
+        <div class="mr-field">
+          <label>Marital status</label>
+          <select name="marital_status" class="mr-marital">
+            <option value="Single">Single</option>
+            <option value="Married">Married</option>
+            <option value="Divorced">Divorced</option>
+            <option value="Widowed">Widowed</option>
+          </select>
+        </div>
+        <div class="mr-field mr-group-wrap">
+          <label>Adventist group</label>
+          <div class="mr-auto-note mr-group-note"></div>
+          <select class="mr-group-choice" style="display:none;">
+            <option value="">Choose group (optional)</option>
+            <option value="Adventist Women">Adventist Women</option>
+            <option value="Adventist Men">Adventist Men</option>
+          </select>
+        </div>
+
+        <div class="mr-field mr-span-2">
+          <label>Classes (multi-select)</label>
+          <div class="mr-classes-box open">
+            <button type="button" class="mr-classes-toggle">
+              <span class="mr-classes-label">Select classes...</span>
+              <i class="fas fa-chevron-down"></i>
+            </button>
+            <div class="mr-classes-panel">
+              <% regClasses.forEach(cls => { const cname = typeof cls === 'object' ? cls.name : cls; %>
+                <label class="mr-class-item">
+                  <input type="checkbox" name="classes[]" value="<%= cname %>" />
+                  <span><%= cname %></span>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mr-section mr-conditional mr-partner-sec" style="display:none;">
+      <div class="mr-section-title">Spouse / Partner Linking</div>
+      <div class="mr-grid-2">
+        <div class="mr-field">
+          <label>Tap existing member to link</label>
+          <input type="text" class="mr-partner-lookup" placeholder="Search partner name or phone..." />
+          <div class="mr-lookup-results mr-lookup-partner"></div>
+        </div>
+        <div class="mr-field">
+          <label>Partner full name (if new)</label>
+          <input type="text" name="partner_name" class="mr-partner-name" />
+        </div>
+        <div class="mr-field">
+          <label>Partner phone</label>
+          <input type="text" name="partner_phone" class="mr-partner-phone" />
+        </div>
+      </div>
+    </div>
+
+    <div class="mr-section mr-conditional mr-parents-sec" style="display:none;">
+      <div class="mr-section-title">Parent Linking (Dad / Mum — Single Parent Supported)</div>
+      <div class="mr-grid-2">
+        <div class="mr-field">
+          <label>Dad / Father</label>
+          <input type="text" name="father_name" class="mr-father-name" placeholder="Search or type father's name" />
+          <div class="mr-lookup-results mr-lookup-father"></div>
+        </div>
+        <div class="mr-field">
+          <label>Mum / Mother</label>
+          <input type="text" name="mother_name" class="mr-mother-name" placeholder="Search or type mother's name" />
+          <div class="mr-lookup-results mr-lookup-mother"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mr-section mr-conditional mr-visitor-sec" style="display:none;">
+      <div class="mr-section-title">Visitor Details</div>
+      <div class="mr-grid-2">
+        <div class="mr-field">
+          <label>Church coming from</label>
+          <input type="text" name="visitor_church" class="mr-visitor-church" />
+        </div>
+        <div class="mr-field">
+          <label>How did you know about Bethel?</label>
+          <input type="text" name="visitor_source" class="mr-visitor-source" />
+        </div>
+        <div class="mr-field mr-span-2">
+          <label>Remarks</label>
+          <textarea name="visitor_remarks" class="mr-visitor-remarks" rows="2"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="mr-actions">
+      <button type="button" class="mr-btn-soft mr-clear-btn">Clear</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <% if (regMode === 'modal') { %>
+          <button type="button" class="mr-btn-outline mr-cancel-btn">Cancel</button>
+          <button type="button" class="mr-btn-soft mr-save-next-btn">Save &amp; add another</button>
+        <% } %>
+        <button type="submit" class="mr-btn-primary">Complete Registration</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script data-mr-script="1">
+  (function () {
+    const roots = document.querySelectorAll('.mr-root');
+    const root = roots[roots.length - 1];
+    if (!root || root.dataset.mrBound === '1') return;
+    root.dataset.mrBound = '1';
+
+    const form = root.querySelector('.mr-form');
+    const toast = root.querySelector('.mr-toast');
+    const isChildEl = root.querySelector('.mr-is-child');
+    const ageEl = root.querySelector('.mr-age-group');
+    const genderEl = root.querySelector('.mr-gender');
+    const maritalEl = root.querySelector('.mr-marital');
+    const isVisitorEl = root.querySelector('.mr-is-visitor');
+    const groupWrap = root.querySelector('.mr-group-wrap');
+    const groupNote = root.querySelector('.mr-group-note');
+    const groupChoice = root.querySelector('.mr-group-choice');
+    const groupHidden = root.querySelector('.mr-group-hidden');
+    const classesBox = root.querySelector('.mr-classes-box');
+    const classesToggle = root.querySelector('.mr-classes-toggle');
+    const classesLabel = root.querySelector('.mr-classes-label');
+
+    let savedBatchCount = 0;
+
+    function showToast(type, text) {
+      if (!toast) return;
+      toast.className = 'mr-toast ' + type;
+      toast.textContent = text;
+      toast.style.display = 'block';
+    }
+
+    function getPeople() {
+      return Array.isArray(window.REPORT_PEOPLE) ? window.REPORT_PEOPLE : [];
+    }
+
+    function updateClassesLabel() {
+      const checked = Array.from(root.querySelectorAll('.mr-classes-panel input[type="checkbox"]:checked')).map(i => i.value);
+      classesLabel.textContent = checked.length ? checked.join(', ') : 'Select classes...';
+    }
+
+    function syncForm(source) {
+      if (source === 'checkbox') ageEl.value = isChildEl.checked ? 'Child' : 'Adult';
+      else if (source === 'age') isChildEl.checked = ageEl.value === 'Child';
+
+      const isChild = Boolean(isChildEl.checked || ageEl.value === 'Child');
+      const isYouth = !isChild && ageEl.value.toLowerCase().includes('youth');
+      const isAdult = !isChild && !isYouth;
+
+      if (isChild) {
+        groupWrap.style.display = 'none';
+        groupHidden.value = '';
+      } else {
+        groupWrap.style.display = '';
+        if (isAdult) {
+          const autoGroup = genderEl.value === 'Male' ? 'Adventist Men' : 'Adventist Women';
+          groupNote.style.display = '';
+          groupNote.textContent = 'Auto-assigned: ' + autoGroup;
+          groupChoice.style.display = 'none';
+          groupHidden.value = autoGroup;
+        } else {
+          groupNote.style.display = 'none';
+          groupChoice.style.display = '';
+          groupHidden.value = groupChoice.value || '';
+        }
+      }
+
+      root.querySelector('.mr-partner-sec').style.display = (!isChild && maritalEl.value === 'Married') ? '' : 'none';
+      root.querySelector('.mr-parents-sec').style.display = isChild ? '' : 'none';
+      root.querySelector('.mr-visitor-sec').style.display = isVisitorEl.checked ? '' : 'none';
+    }
+
+    function clearForm(keepFamilyAndClasses = false) {
+      const keptFamily = keepFamilyAndClasses ? root.querySelector('.mr-family').value : '';
+      const keptClasses = keepFamilyAndClasses
+        ? Array.from(root.querySelectorAll('.mr-classes-panel input[type="checkbox"]:checked')).map(i => i.value)
+        : [];
+
+      form.reset();
+      ['.mr-partner-id', '.mr-father-id', '.mr-mother-id', '.mr-group-hidden'].forEach(sel => {
+        const el = root.querySelector(sel);
+        if (el) el.value = '';
+      });
+      const wa = root.querySelector('.mr-whatsapp');
+      if (wa) wa.disabled = false;
+      root.querySelectorAll('.mr-lookup-results').forEach(b => (b.innerHTML = ''));
+
+      if (keepFamilyAndClasses) {
+        if (keptFamily) root.querySelector('.mr-family').value = keptFamily;
+        root.querySelectorAll('.mr-classes-panel input[type="checkbox"]').forEach(cb => {
+          cb.checked = keptClasses.includes(cb.value);
+        });
+      }
+
+      classesBox.classList.add('open');
+      updateClassesLabel();
+      syncForm('reset');
+    }
+
+    function bindLookup(inputSel, boxSel, role) {
+      const inp = root.querySelector(inputSel);
+      const box = root.querySelector(boxSel);
+      if (!inp || !box) return;
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim().toLowerCase();
+        if (!q) { box.innerHTML = ''; return; }
+        const hits = getPeople().filter(p =>
+          (p.full_name || '').toLowerCase().includes(q) || (p.phone || '').toLowerCase().includes(q)
+        ).slice(0, 5);
+        box.innerHTML = hits.map(h =>
+          `<button type="button" class="mr-lookup-item" data-id="${h.id}" data-name="${h.full_name}">${h.full_name} (${h.family_name || 'No family'})</button>`
+        ).join('');
+        box.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (role === 'partner') {
+              root.querySelector('.mr-partner-id').value = btn.dataset.id;
+              root.querySelector('.mr-partner-name').value = btn.dataset.name;
+              inp.value = btn.dataset.name;
+            } else if (role === 'father') {
+              root.querySelector('.mr-father-id').value = btn.dataset.id;
+              inp.value = btn.dataset.name;
+            } else if (role === 'mother') {
+              root.querySelector('.mr-mother-id').value = btn.dataset.id;
+              inp.value = btn.dataset.name;
+            }
+            box.innerHTML = '';
+          });
+        });
+      });
+    }
+
+    async function submitAjax(stayOpen) {
+      if (!form.reportValidity()) return;
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const nextBtn = form.querySelector('.mr-save-next-btn');
+      if (submitBtn) submitBtn.disabled = true;
+      if (nextBtn) nextBtn.disabled = true;
+
+      try {
+        const params = new URLSearchParams();
+        const fd = new FormData(form);
+        for (const [k, v] of fd.entries()) {
+          if (k === 'whatsapp' && root.querySelector('.mr-skip-wa')?.checked) continue;
+          params.append(k, v);
+        }
+
+        const resp = await fetch('/admin/attendance/members', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: params.toString()
+        });
+
+        const contentType = resp.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error(`Server returned HTML (HTTP ${resp.status}). Check auth/route for /admin/attendance/members.`);
+        }
+
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || 'Could not save member.');
+        }
+
+        savedBatchCount += 1;
+        if (data.member) {
+          window.REPORT_PEOPLE = getPeople().concat([Object.assign({}, data.member, {
+            short_id: String(data.member.id || '').slice(0, 8) || '-',
+            category: data.member.is_visitor ? 'Visitor' : 'Member',
+            class_name: Array.isArray(data.member.classes) ? data.member.classes.join(', ') : '-'
+          })]);
+        }
+
+        if (stayOpen) {
+          showToast('ok', `Saved ${data.member?.full_name || 'member'} (${savedBatchCount} added). Ready for next person.`);
+          clearForm(true);
+          root.querySelector('.mr-full-name')?.focus();
+        } else {
+          sessionStorage.setItem('bethel_active_panel', 'panel-members');
+          window.location.href = data.redirectTo || '/admin/attendance?saved=1#panel-members';
+        }
+      } catch (err) {
+        showToast('err', err.message || 'Failed to save member.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        if (nextBtn) nextBtn.disabled = false;
+      }
+    }
+
+    classesToggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      classesBox.classList.toggle('open');
+    });
+
+    root.querySelectorAll('.mr-classes-panel input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', updateClassesLabel);
+    });
+
+    root.querySelector('.mr-copy-wa').addEventListener('click', () => {
+      const wa = root.querySelector('.mr-whatsapp');
+      const skip = root.querySelector('.mr-skip-wa');
+      const ph = root.querySelector('.mr-phone');
+      skip.checked = false;
+      wa.disabled = false;
+      wa.value = ph.value.trim();
+      wa.focus();
+    });
+
+    root.querySelector('.mr-skip-wa').addEventListener('change', (e) => {
+      const wa = root.querySelector('.mr-whatsapp');
+      wa.disabled = e.target.checked;
+      if (e.target.checked) wa.value = '';
+    });
+
+    isChildEl.addEventListener('change', () => syncForm('checkbox'));
+    ageEl.addEventListener('change', () => syncForm('age'));
+    genderEl.addEventListener('change', () => syncForm('gender'));
+    maritalEl.addEventListener('change', () => syncForm('marital'));
+    groupChoice.addEventListener('change', () => syncForm('group'));
+    isVisitorEl.addEventListener('change', () => syncForm('visitor'));
+
+    bindLookup('.mr-partner-lookup', '.mr-lookup-partner', 'partner');
+    bindLookup('.mr-father-name', '.mr-lookup-father', 'father');
+    bindLookup('.mr-mother-name', '.mr-lookup-mother', 'mother');
+
+    const clearBtn = root.querySelector('.mr-clear-btn');
+    if (clearBtn) clearBtn.addEventListener('click', () => {
+      if (toast) toast.style.display = 'none';
+      clearForm(false);
+    });
+
+    const saveNextBtn = root.querySelector('.mr-save-next-btn');
+    if (saveNextBtn) saveNextBtn.addEventListener('click', () => submitAjax(true));
+
+    const cancelBtn = root.querySelector('.mr-cancel-btn');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        if (toast) toast.style.display = 'none';
+        clearForm(false);
+        if (savedBatchCount > 0) {
+          sessionStorage.setItem('bethel_active_panel', 'panel-members');
+          window.location.href = '/admin/attendance?saved=1#panel-members';
+          return;
+        }
+        if (typeof window.closeAddPersonModal === 'function') window.closeAddPersonModal();
+      });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitAjax(false);
+    });
+
+    window.clearRegistrationForm = () => {
+      savedBatchCount = 0;
+      if (toast) toast.style.display = 'none';
+      clearForm(false);
+    };
+    window.syncRegistrationForm = syncForm;
+    updateClassesLabel();
+    syncForm('init');
+  })();
+</script>

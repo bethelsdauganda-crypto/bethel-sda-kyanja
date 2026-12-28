@@ -1,0 +1,76 @@
+<%- include('../partials/header') %>
+
+<%
+  const dutyIds = new Set((elderOnDuty || []).map(p => String(p.id)));
+  const remainingElders = (elders || []).filter(p => !dutyIds.has(String(p.id)));
+%>
+
+<main class="container" style="text-align: center;">
+  <div class="people-row section-jump-bar">
+    <a href="/about#about-story" class="btn btn-sm">About Us</a>
+    <a href="/about#beliefs" class="btn btn-sm">Our Story &amp; Beliefs</a>
+    <a href="/elders" class="btn btn-gold btn-sm">Elder On Duty &amp; Elders</a>
+    <a href="/departments" class="btn btn-sm">Departmental Heads</a>
+  </div>
+
+  <section id="elders" class="scroll-section" style="margin-bottom: 60px;">
+    <div class="section-header">
+      <h2>Elder On Duty</h2>
+      <% if (typeof sabbathDate !== 'undefined' && sabbathDate) { %>
+        <p style="color: var(--muted);">Sabbath rotation reference: <strong><%= sabbathDate %></strong></p>
+      <% } %>
+    </div>
+
+    <% if (elderOnDuty && elderOnDuty.length > 0) { %>
+      <div class="people-row">
+        <% elderOnDuty.slice(0, 1).forEach(person => {
+          const isFemale = person.gender === 'Female';
+          const showPhone = person.show_phone !== false && person.phone;
+          const showWa = person.show_whatsapp !== false && (person.whatsapp || person.phone);
+          const showEmail = person.show_email !== false && person.email;
+        %>
+          <div class="mini-leader-card <%= isFemale ? 'female' : 'male' %>">
+            <img class="mini-leader-photo" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=0c2340&color=fff&size=400' %>" alt="<%= person.full_name %>" />
+            <div class="mini-leader-info">
+              <h3><%= person.full_name %></h3>
+              <% if (showEmail) { %><p class="dept-contact-line"><%= person.email %></p><% } %>
+              <div class="card-actions">
+                <% if (showEmail) { %><a class="icon-btn icon-mail" href="mailto:<%= person.email %>" title="Email"><i class="fas fa-envelope"></i></a><% } %>
+                <% if (showPhone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+                <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <div class="section-header" style="margin-top: 32px;">
+      <h2>Church Elders</h2>
+    </div>
+    <div class="elders-six-row">
+      <% remainingElders.forEach(person => {
+        const isFemale = person.gender === 'Female';
+        const showPhone = person.show_phone !== false && person.phone;
+        const showWa = person.show_whatsapp !== false && (person.whatsapp || person.phone);
+        const showEmail = person.show_email !== false && person.email;
+      %>
+        <div class="mini-leader-card <%= isFemale ? 'female' : 'male' %>">
+          <img class="mini-leader-photo" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=163761&color=fff&size=400' %>" alt="<%= person.full_name %>" />
+          <div class="mini-leader-info">
+            <h3><%= person.full_name %></h3>
+            <span class="badge"><%= person.elder_title || 'Elder' %></span>
+            <% if (showEmail) { %><p class="dept-contact-line"><%= person.email %></p><% } %>
+            <div class="card-actions">
+              <% if (showEmail) { %><a class="icon-btn icon-mail" href="mailto:<%= person.email %>" title="Email"><i class="fas fa-envelope"></i></a><% } %>
+              <% if (showPhone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+              <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,21 +1,44 @@
-</main>
-<footer>
-  <p><strong>Bethel Seventh-day Adventist Church — Kyanja, Kampala</strong></p>
-  <p>Tuesday Fellowship: 18:30 – 20:30 | Friday Vespers: 18:30 – 20:30 | Sabbath Worship: 08:30 AM</p>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <h4>Bethel SDA Church Kyanja</h4>
+      <p style="font-size: 0.92rem; line-height: 1.6;">
+        A welcoming Seventh-day Adventist community in Kyanja, Kampala, proclaiming the everlasting gospel of Jesus Christ.
+      </p>
+      <div class="social-icons">
+        <a class="social-icon" target="_blank" href="<%= (settings && settings.facebook_url) || 'https://facebook.com' %>" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a class="social-icon" target="_blank" href="<%= (settings && settings.youtube_url) || 'https://youtube.com' %>" title="YouTube"><i class="fab fa-youtube"></i></a>
+        <a class="social-icon" target="_blank" href="<%= (settings && settings.instagram_url) || 'https://instagram.com' %>" title="Instagram"><i class="fab fa-instagram"></i></a>
+        <a class="social-icon" target="_blank" href="<%= (settings && settings.tiktok_url) || 'https://tiktok.com' %>" title="TikTok"><i class="fab fa-tiktok"></i></a>
+        <a class="social-icon" target="_blank" href="https://wa.me/<%= (settings && settings.pastor_whatsapp) || '256700000000' %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+      </div>
+    </div>
 
-  <div style="margin: 12px 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
-    <a class="btn btn-gold btn-sm" target="_blank" href="https://wa.me/<%= (settings && settings.pastor_whatsapp) ? settings.pastor_whatsapp : '256700000000' %>?text=<%= encodeURIComponent('Hello Pastor, greetings from Bethel SDA Church Kyanja.') %>">
-      Chat with Us (Pastor WhatsApp)
-    </a>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <a href="/about">About Us &amp; Beliefs</a>
+      <a href="/elders">Pastoral Team &amp; Elders</a>
+      <a href="/departments">Ministries &amp; Departments</a>
+      <a href="/deaconry">Deaconry Department</a>
+      <a href="/media">Sermons &amp; Events</a>
+      <a href="/register">Member Registration</a>
+      <a href="/tithe">Tithe &amp; Offerings</a>
+    </div>
+
+    <div class="footer-col">
+      <h4>Find Us in Kyanja</h4>
+      <div style="border-radius: 10px; overflow: hidden; height: 185px; border: 1px solid rgba(255,255,255,0.2);">
+        <iframe
+          src="https://www.google.com/maps?q=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala&output=embed"
+          width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy">
+        </iframe>
+      </div>
+    </div>
   </div>
 
-  <div style="margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;">
-    <a href="<%= (settings && settings.facebook_url) || 'https://facebook.com' %>" target="_blank" style="color: #fff;">Facebook</a>
-    <a href="<%= (settings && settings.youtube_url) || 'https://youtube.com' %>" target="_blank" style="color: #fff;">YouTube</a>
-    <a href="<%= (settings && settings.instagram_url) || 'https://instagram.com' %>" target="_blank" style="color: #fff;">Instagram</a>
-    <a href="<%= (settings && settings.tiktok_url) || 'https://tiktok.com' %>" target="_blank" style="color: #fff;">TikTok</a>
+  <div class="footer-bottom">
+    &copy; <%= new Date().getFullYear() %> Bethel Seventh-day Adventist Church, Kyanja — Kampala, Uganda. All rights reserved.
   </div>
 </footer>
-<script src="/js/app.js"></script>
 </body>
 </html>

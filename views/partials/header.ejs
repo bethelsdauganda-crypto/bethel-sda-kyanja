@@ -4,21 +4,74 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><%= title %></title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="/css/style.css" />
+  <script>
+    (function () {
+      const saved = localStorage.getItem('bethel_theme');
+      if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
 </head>
 <body>
 <header>
   <div class="nav-wrap">
-    <a href="/" class="brand">Bethel SDA <span>Kyanja</span></a>
+    <a href="/" class="brand">
+      <% if (settings && settings.logo_url) { %>
+        <img src="<%= settings.logo_url %>" alt="Bethel SDA Logo" />
+      <% } %>
+      <span>Bethel SDA</span> Kyanja
+    </a>
     <nav>
       <a href="/">Home</a>
-      <a href="/about">About &amp; Elders</a>
-      <a href="/deaconry">Deaconry</a>
-      <a href="/tithe">Tithe &amp; Offerings</a>
-      <a href="/media">Events &amp; Sermons</a>
-      <a href="/register">Member Registration</a>
-      <a href="/admin/dashboard" class="nav-admin">Leader Portal</a>
+      <div class="nav-dropdown" id="whoWeAreDropdown">
+        <button type="button" class="nav-dropbtn" aria-expanded="false">Who We Are ▾</button>
+        <div class="nav-dropdown-content">
+          <a href="/about">About Us</a>
+          <a href="/about#beliefs">Our Story &amp; Beliefs</a>
+          <a href="/about#elders">Elder On Duty &amp; Elders</a>
+          <a href="/about#departments">Departmental Heads</a>
+        </div>
+      </div>
+      <div class="nav-dropdown" id="ministriesDropdown">
+        <button type="button" class="nav-dropbtn" aria-expanded="false">Ministries ▾</button>
+        <div class="nav-dropdown-content">
+          <a href="/ministries">All Ministries</a>
+          <a href="/deaconry">Deaconry Department</a>
+          <% if (typeof navMinistries !== 'undefined' && navMinistries.length > 0) { %>
+            <% navMinistries.forEach(m => { %>
+              <a href="/ministries#ministry-<%= m.id %>"><%= m.name %></a>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+      <a href="/resources">Development &amp; Resources</a>
+      <a href="/media">Media</a>
+      <a href="/contact">Contact</a>
+      <a href="/tithe" class="nav-tithe">Tithe &amp; Offerings</a>
+      <a href="/admin/login" class="nav-admin">Leader Portal</a>
+      <button type="button" class="theme-toggle" id="themeBtn" onclick="toggleTheme()" title="Switch Theme">
+        <i class="fas fa-moon"></i>
+      </button>
     </nav>
   </div>
 </header>
-<main class="container">
+<script>
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    localStorage.setItem('bethel_theme', isDark ? 'light' : 'dark');
+  }
+  document.querySelectorAll('.nav-dropdown').forEach((drop) => {
+    const btn = drop.querySelector('.nav-dropbtn');
+    if (!btn) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      drop.classList.toggle('open');
+    });
+  });
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.nav-dropdown').forEach(d => d.classList.remove('open'));
+  });
+</script>

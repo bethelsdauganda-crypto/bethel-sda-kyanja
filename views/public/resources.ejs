@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+
+<main class="container" style="text-align: center;">
+  <div class="section-header">
+    <h2>Development &amp; Resources</h2>
+    <p style="color: var(--muted);">Ongoing church development projects and downloadable resources.</p>
+  </div>
+
+  <% if (!items || items.length === 0) { %>
+    <div class="card" style="max-width: 520px; margin: 0 auto;">
+      <p style="color: var(--muted);">No projects or resources published yet. Add them in the Leader Portal.</p>
+    </div>
+  <% } else { %>
+    <div class="centered-row">
+      <% items.forEach(item => { %>
+        <article class="simple-card">
+          <% if (item.image_url) { %>
+            <img src="<%= item.image_url %>" alt="<%= item.title %>" class="card-img-fixed" />
+          <% } %>
+          <span class="badge"><%= item.category %></span>
+          <h3 style="margin: 8px 0;"><%= item.title %></h3>
+          <p style="color: var(--muted); font-size: 0.9rem;"><%= item.summary || '' %></p>
+          <% if (item.target_amount) { %>
+            <p style="margin-top: 8px; font-weight: 700;">Target: UGX <%= Number(item.target_amount).toLocaleString() %></p>
+          <% } %>
+          <% if (item.resource_url) { %>
+            <a href="<%= item.resource_url %>" target="_blank" class="btn btn-gold btn-sm" style="margin-top: 10px;">Open Resource</a>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

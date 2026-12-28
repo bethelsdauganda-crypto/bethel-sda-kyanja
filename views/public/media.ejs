@@ -1,73 +1,83 @@
 <%- include('../partials/header') %>
 
-<section class="hero" style="padding: 32px 24px;">
-  <h1>Events, Flyers, Sermons &amp; Sabbath Photos</h1>
-  <p>Stay updated on upcoming programs at Bethel SDA Church Kyanja, watch recorded sermons, and browse weekly Sabbath photo albums.</p>
-</section>
-
-<h2 class="section-title">Upcoming Event Flyers</h2>
-<% if (flyers.length === 0) { %>
-  <div class="card"><p>No event flyers uploaded yet.</p></div>
-<% } else { %>
-  <div class="grid">
-    <% flyers.forEach(flyer => { %>
-      <div class="card">
-        <img src="<%= flyer.image_url %>" alt="<%= flyer.title %>" style="width: 100%; height: 260px; object-fit: cover; border-radius: 6px; margin-bottom: 10px;" />
-        <h3><%= flyer.title %></h3>
-        <% if (flyer.event_date) { %>
-          <p class="badge"><%= new Date(flyer.event_date).toDateString() %></p>
-        <% } %>
-        <p><%= flyer.description %></p>
-        <a class="btn btn-sm" style="margin-top: 10px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent('Join us at Bethel SDA Church Kyanja for: ' + flyer.title + ' - ' + flyer.image_url) %>">Share Flyer on WhatsApp</a>
-      </div>
-    <% }) %>
+<main class="container" style="text-align: center;">
+  <div class="section-header">
+    <h2>Events, Sermons &amp; Photos</h2>
   </div>
-<% } %>
 
-<h2 class="section-title">Sermons &amp; YouTube Playlists</h2>
-<% if (media.length === 0) { %>
-  <div class="card"><p>No YouTube sermons or playlists linked yet.</p></div>
-<% } else { %>
-  <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
-    <% media.forEach(item => { %>
-      <div class="card">
-        <span class="badge"><%= item.category %></span>
-        <h3><%= item.title %></h3>
-        <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; margin: 12px 0; border-radius: 6px;">
-          <% if (item.category === 'Playlist') { %>
-            <iframe src="https://www.youtube.com/embed/videoseries?list=<%= item.embed_id %>" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen></iframe>
-          <% } else { %>
-            <iframe src="https://www.youtube.com/embed/<%= item.embed_id %>" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen></iframe>
-          <% } %>
-        </div>
-        <a href="<%= item.youtube_url %>" target="_blank" class="btn btn-sm">Open on YouTube</a>
+  <!-- EVENT FLYERS -->
+  <section style="margin-bottom: 48px;">
+    <h3 style="margin-bottom: 16px;">Event Flyers</h3>
+    <% if (!flyers || flyers.length === 0) { %>
+      <p style="color: var(--muted);">No active event flyers right now.</p>
+    <% } else { %>
+      <div class="centered-row">
+        <% flyers.forEach(f => { %>
+          <div class="simple-card media-card">
+            <img src="<%= f.image_url %>" alt="<%= f.title %>" class="flyer-img-fixed" />
+            <h4><%= f.title %></h4>
+            <% if (f.event_date) { %><span class="badge"><%= new Date(f.event_date).toDateString() %></span><% } %>
+            <% if (f.description) { %><p style="font-size: 0.86rem; color: var(--muted); margin-top: 6px;"><%= f.description %></p><% } %>
+          </div>
+        <% }) %>
       </div>
-    <% }) %>
-  </div>
-<% } %>
+    <% } %>
+  </section>
 
-<h2 class="section-title">Sabbath Photo Archive (Organized by Sabbath)</h2>
-<% if (typeof galleries === 'undefined' || galleries.length === 0) { %>
-  <div class="card"><p>No Sabbath photo albums have been linked yet.</p></div>
-<% } else { %>
-  <% galleries.forEach(album => { %>
-    <div class="card" style="margin-bottom: 20px;">
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
-        <div>
-          <span class="badge badge-duty"><%= new Date(album.sabbath_date).toDateString() %></span>
-          <h3 style="display: inline-block; margin-left: 8px;"><%= album.title %></h3>
-        </div>
-        <a href="<%= album.drive_folder_url %>" target="_blank" class="btn btn-sm">Open Full Album in Drive</a>
+  <!-- SERMONS & PLAYLISTS -->
+  <section style="margin-bottom: 48px;">
+    <h3 style="margin-bottom: 16px;">Sermons &amp; Playlists</h3>
+    <% if (!media || media.length === 0) { %>
+      <p style="color: var(--muted);">No sermons or playlists published yet.</p>
+    <% } else { %>
+      <div class="centered-row">
+        <% media.forEach(item => { %>
+          <div class="simple-card video-card">
+            <div class="video-box">
+              <% if (item.category === 'Playlist') { %>
+                <iframe src="https://www.youtube.com/embed/videoseries?list=<%= item.embed_id %>" allowfullscreen></iframe>
+              <% } else { %>
+                <iframe src="https://www.youtube.com/embed/<%= item.embed_id %>" allowfullscreen></iframe>
+              <% } %>
+            </div>
+            <span class="badge"><%= item.category %></span>
+            <h4 style="margin-top: 6px;"><%= item.title %></h4>
+          </div>
+        <% }) %>
       </div>
-      <div style="border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: #fff;">
-        <iframe
-          src="https://drive.google.com/embeddedfolderview?id=<%= album.drive_folder_id %>#grid"
-          style="width: 100%; height: 420px; border: 0;"
-          loading="lazy">
-        </iframe>
+    <% } %>
+  </section>
+
+  <!-- SABBATH PHOTO ALBUMS (GOOGLE DRIVE GRID EMBED) -->
+  <section>
+    <h3 style="margin-bottom: 16px;">Sabbath Photo Albums</h3>
+    <% if (!galleries || galleries.length === 0) { %>
+      <p style="color: var(--muted);">No photo albums published yet.</p>
+    <% } else { %>
+      <div class="centered-row">
+        <% galleries.forEach(g => { %>
+          <div class="simple-card album-card">
+            <h4><%= g.title %></h4>
+            <p style="color: var(--muted); font-size: 0.85rem; margin: 4px 0 12px;">
+              <%= new Date(g.sabbath_date).toDateString() %>
+            </p>
+            <% if (g.drive_folder_id) { %>
+              <div class="drive-frame-wrap">
+                <iframe
+                  src="https://drive.google.com/embeddedfolderview?id=<%= g.drive_folder_id %>#grid"
+                  title="<%= g.title %>"
+                  loading="lazy">
+                </iframe>
+              </div>
+            <% } %>
+            <a href="<%= g.drive_folder_url %>" target="_blank" rel="noopener" class="btn btn-gold btn-sm">
+              Open Full Google Drive Album
+            </a>
+          </div>
+        <% }) %>
       </div>
-    </div>
-  <% }) %>
-<% } %>
+    <% } %>
+  </section>
+</main>
 
 <%- include('../partials/footer') %>

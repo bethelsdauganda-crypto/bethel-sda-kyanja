@@ -1,63 +1,181 @@
 <%- include('../partials/header') %>
 
-<section class="hero">
-  <h1>About Bethel SDA Church Kyanja</h1>
-  <p>Proclaiming the everlasting gospel of Jesus Christ in Kyanja and surrounding communities through worship, fellowship, and service.</p>
-  <a class="btn btn-gold btn-sm" target="_blank" href="https://wa.me/<%= (settings && settings.pastor_whatsapp) ? settings.pastor_whatsapp : '256700000000' %>">
-    Chat with Us (Pastor WhatsApp)
-  </a>
-</section>
+<%
+  const dutyIds = new Set((elderOnDuty || []).map(p => String(p.id)));
+  const remainingElders = (elders || []).filter(p => !dutyIds.has(String(p.id)));
+%>
 
-<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
-  <div class="card">
-    <h2 style="color: var(--primary); margin-bottom: 10px;">Our Story &amp; Mission</h2>
-    <p>Bethel Seventh-day Adventist Church Kyanja is a vibrant congregation committed to nurturing spiritual growth, family life, youth mentorship, and community outreach in Kampala.</p>
-  </div>
+<main class="container" style="text-align: center;">
+  <section id="about-top" class="scroll-section">
+    <div class="section-header">
+      <div class="eyebrow">Who We Are</div>
+      <h2>Bethel SDA Church Kyanja</h2>
+      <p style="color: var(--muted); max-width: 720px; margin: 10px auto 0;">
+        Scroll through our story, core beliefs, pastoral elders, and departmental heads in one continuous journey.
+      </p>
+    </div>
 
-  <div class="card">
-    <h2 style="color: var(--primary); margin-bottom: 10px;">Church Worship &amp; Fellowship Schedule</h2>
-    <ul style="padding-left: 18px; line-height: 2;">
-      <% (schedule || []).forEach(item => { %>
-        <li><strong><%= item.schedule_day %> (<%= item.time_slot %>):</strong> <%= item.program_title %></li>
-      <% }) %>
-    </ul>
-  </div>
-</div>
+    <div class="people-row section-jump-bar">
+      <a href="#about-story" class="btn btn-gold btn-sm">About Us</a>
+      <a href="#beliefs" class="btn btn-sm">Our Story &amp; Beliefs</a>
+      <a href="#elders" class="btn btn-sm">Elder On Duty &amp; Elders</a>
+      <a href="#departments" class="btn btn-sm">Departmental Heads</a>
+    </div>
+  </section>
 
-<h2 class="section-title">Pastoral Team &amp; Church Elders</h2>
-<% if (elders.length === 0) { %>
-  <div class="card"><p>Church Elders directory will appear here once added by the Church Clerk / Admin.</p></div>
-<% } else { %>
-  <div class="grid">
-    <% elders.forEach(elder => { const isFemale = elder.gender === 'Female'; %>
-      <div class="card <%= isFemale ? 'card-female' : 'card-male' %>">
-        <span class="badge"><%= elder.elder_title || 'Church Elder' %></span>
-        <img class="avatar <%= isFemale ? 'avatar-female' : 'avatar-male' %>" src="<%= elder.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(elder.full_name) + '&background=' + (isFemale ? '10b981' : '2563eb') + '&color=fff' %>" alt="<%= elder.full_name %>" />
-        <h3><%= elder.full_name %></h3>
-        <% if (elder.bio) { %>
-          <p style="margin-top: 6px; font-size: 0.9rem;"><%= elder.bio %></p>
-        <% } %>
-        <p style="margin-top: 8px;"><strong>Contact:</strong> <a href="tel:<%= elder.phone %>"><%= elder.phone %></a></p>
-        <% if (elder.whatsapp) { %>
-          <a class="btn btn-sm <%= isFemale ? 'btn-gold' : '' %>" style="margin-top: 10px;" target="_blank" href="https://wa.me/<%= elder.whatsapp.replace(/[^0-9]/g, '') %>">Message on WhatsApp</a>
-        <% } %>
+  <!-- ABOUT US -->
+  <section id="about-story" class="scroll-section" style="margin-bottom: 56px;">
+    <div class="pastor-section" style="text-align: left;">
+      <img
+        class="pastor-photo"
+        src="<%= (settings && settings.pastor_photo_url) ? settings.pastor_photo_url : 'https://ui-avatars.com/api/?name=' + encodeURIComponent((settings && settings.pastor_name) || 'Senior Pastor') + '&background=0c2340&color=c9972c&size=400' %>"
+        alt="<%= (settings && settings.pastor_name) || 'Senior Pastor' %>"
+      />
+      <div class="pastor-text">
+        <div class="eyebrow" style="color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; font-size: 0.82rem;">About Us</div>
+        <h2 class="pastor-heading-fancy">Our Calling &amp; Fellowship</h2>
+        <p class="pastor-quote">
+          <%= (settings && settings.pastor_message) ? settings.pastor_message : 'We are a Christ-centered Seventh-day Adventist congregation in Kyanja, Kampala, dedicated to Sabbath worship, Bible study, family discipleship, and compassionate service.' %>
+        </p>
+        <div class="pastor-sig">
+          <strong><%= (settings && settings.pastor_name) ? settings.pastor_name : 'Senior Pastor' %></strong>
+          <span><%= (settings && settings.pastor_title) ? settings.pastor_title : 'Bethel SDA Church Kyanja' %></span>
+        </div>
       </div>
-    <% }) %>
-  </div>
-<% } %>
+    </div>
 
-<h2 class="section-title">Find Us in Kyanja, Kampala</h2>
-<div class="card">
-  <p style="margin-bottom: 12px;"><strong>Location:</strong> Bethel Seventh-day Adventist Church, Kyanja, Kampala, Uganda</p>
-  <div style="border-radius: 12px; overflow: hidden; height: 320px;">
-    <iframe
-      src="https://www.google.com/maps?q=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala&output=embed"
-      width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy">
-    </iframe>
-  </div>
-  <a href="https://www.google.com/maps/search/?api=1&query=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala" target="_blank" class="btn btn-gold" style="margin-top: 12px;">
-    Open Directions in Google Maps
-  </a>
-</div>
+    <div class="times-grid" style="margin-top: 28px;">
+      <% (schedule || []).forEach(item => { %>
+        <div class="time-card">
+          <strong><%= item.program_title %></strong>
+          <span><%= item.schedule_day %> • <%= item.time_slot %></span>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- OUR STORY & BELIEFS -->
+  <section id="beliefs" class="scroll-section" style="margin-bottom: 60px;">
+    <div class="section-header">
+      <h2>Our Story &amp; Core Beliefs</h2>
+    </div>
+    <div class="centered-cards">
+      <div class="card" style="text-align: center;">
+        <span class="badge">Scripture</span>
+        <h3 style="margin-bottom: 8px;">Word of God</h3>
+        <p style="color: var(--muted); font-size: 0.92rem;">The Holy Scriptures are our inspired rule of faith, revealing God's grace and truth for every generation.</p>
+      </div>
+      <div class="card" style="text-align: center;">
+        <span class="badge">Sabbath</span>
+        <h3 style="margin-bottom: 8px;">Seventh-day Sabbath</h3>
+        <p style="color: var(--muted); font-size: 0.92rem;">We honor Saturday worship from Friday sunset to Saturday sunset as a memorial of Creation and rest.</p>
+      </div>
+      <div class="card" style="text-align: center;">
+        <span class="badge">Hope</span>
+        <h3 style="margin-bottom: 8px;">Soon Return of Christ</h3>
+        <p style="color: var(--muted); font-size: 0.92rem;">Anchored in the blessed hope, we prepare hearts for Jesus' second coming through mission and service.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ELDER ON DUTY & CHURCH ELDERS -->
+  <section id="elders" class="scroll-section" style="margin-bottom: 60px;">
+    <div class="section-header">
+      <h2>Elder On Duty</h2>
+      <% if (typeof sabbathDate !== 'undefined' && sabbathDate) { %>
+        <p style="color: var(--muted);">Sabbath rotation reference: <strong><%= sabbathDate %></strong></p>
+      <% } %>
+    </div>
+
+    <% if (elderOnDuty && elderOnDuty.length > 0) { %>
+      <div class="people-row">
+        <% elderOnDuty.slice(0, 1).forEach(person => {
+          const isFemale = person.gender === 'Female';
+          const showPhone = person.show_phone !== false && person.phone;
+          const showWa = person.show_whatsapp !== false && (person.whatsapp || person.phone);
+          const showEmail = person.show_email !== false && person.email;
+        %>
+          <div class="mini-leader-card <%= isFemale ? 'female' : 'male' %>">
+            <img class="mini-leader-photo" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=0c2340&color=fff&size=400' %>" alt="<%= person.full_name %>" />
+            <div class="mini-leader-info">
+              <h3><%= person.full_name %></h3>
+              <% if (showEmail) { %><p class="dept-contact-line"><%= person.email %></p><% } %>
+              <div class="card-actions">
+                <% if (showEmail) { %><a class="icon-btn icon-mail" href="mailto:<%= person.email %>" title="Email"><i class="fas fa-envelope"></i></a><% } %>
+                <% if (showPhone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+                <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <div class="section-header" style="margin-top: 32px;">
+      <h2>Church Elders</h2>
+    </div>
+    <div class="elders-six-row">
+      <% remainingElders.forEach(person => {
+        const isFemale = person.gender === 'Female';
+        const showPhone = person.show_phone !== false && person.phone;
+        const showWa = person.show_whatsapp !== false && (person.whatsapp || person.phone);
+        const showEmail = person.show_email !== false && person.email;
+      %>
+        <div class="mini-leader-card <%= isFemale ? 'female' : 'male' %>">
+          <img class="mini-leader-photo" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=163761&color=fff&size=400' %>" alt="<%= person.full_name %>" />
+          <div class="mini-leader-info">
+            <h3><%= person.full_name %></h3>
+            <span class="badge"><%= person.elder_title || 'Elder' %></span>
+            <% if (showEmail) { %><p class="dept-contact-line"><%= person.email %></p><% } %>
+            <div class="card-actions">
+              <% if (showEmail) { %><a class="icon-btn icon-mail" href="mailto:<%= person.email %>" title="Email"><i class="fas fa-envelope"></i></a><% } %>
+              <% if (showPhone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+              <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- DEPARTMENTAL HEADS -->
+  <section id="departments" class="scroll-section">
+    <div class="section-header">
+      <h2>Departmental Heads</h2>
+      <p style="color: var(--muted);">Directors and elders coordinating ministries across Bethel SDA Church Kyanja.</p>
+    </div>
+
+    <% if (!departments || departments.length === 0) { %>
+      <div class="card" style="max-width: 520px; margin: 0 auto;">
+        <p style="color: var(--muted);">No departments have been added yet.</p>
+      </div>
+    <% } else { %>
+      <div class="dept-cards-row">
+        <% departments.forEach(dept => {
+          const leaderLabel = dept.head_name || (dept.members && dept.members.full_name) || 'Department Leader';
+          const photoSrc = dept.head_photo_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(leaderLabel) + '&background=0c2340&color=c9972c&size=400');
+          const showEmail = dept.show_email !== false && dept.head_email;
+          const showPhone = dept.show_phone !== false && dept.head_phone;
+          const showWa = dept.show_whatsapp !== false && (dept.head_whatsapp || dept.head_phone);
+        %>
+          <article class="dept-head-card">
+            <img class="dept-head-photo" src="<%= photoSrc %>" alt="<%= leaderLabel %>" />
+            <div class="dept-head-body">
+              <span class="badge"><%= dept.name %></span>
+              <h3><%= leaderLabel %></h3>
+              <% if (showEmail) { %><p class="dept-contact-line"><%= dept.head_email %></p><% } %>
+              <p class="dept-bio"><%= dept.head_message || ('Serving with dedication in the ' + dept.name + ' ministry.') %></p>
+              <div class="card-actions">
+                <% if (showEmail) { %><a class="icon-btn icon-mail" href="mailto:<%= dept.head_email %>" title="Email Department Head"><i class="fas fa-envelope"></i></a><% } %>
+                <% if (showPhone) { %><a class="icon-btn icon-call" href="tel:<%= dept.head_phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+                <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (dept.head_whatsapp || dept.head_phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+</main>
 
 <%- include('../partials/footer') %>

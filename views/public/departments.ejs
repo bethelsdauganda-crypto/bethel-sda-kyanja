@@ -1,0 +1,50 @@
+<%- include('../partials/header') %>
+
+<main class="container" style="text-align: center;">
+  <div class="people-row section-jump-bar">
+    <a href="/about#about-story" class="btn btn-sm">About Us</a>
+    <a href="/about#beliefs" class="btn btn-sm">Our Story &amp; Beliefs</a>
+    <a href="/elders" class="btn btn-sm">Elder On Duty &amp; Elders</a>
+    <a href="/departments" class="btn btn-gold btn-sm">Departmental Heads</a>
+  </div>
+
+  <section id="departments" class="scroll-section">
+    <div class="section-header">
+      <h2>Departmental Heads</h2>
+      <p style="color: var(--muted);">Directors and elders coordinating ministries across Bethel SDA Church Kyanja.</p>
+    </div>
+
+    <% if (!departments || departments.length === 0) { %>
+      <div class="card" style="max-width: 520px; margin: 0 auto;">
+        <p style="color: var(--muted);">No departments have been added yet.</p>
+      </div>
+    <% } else { %>
+      <div class="dept-cards-row">
+        <% departments.forEach(dept => {
+          const leaderLabel = dept.head_name || (dept.members && dept.members.full_name) || 'Department Leader';
+          const photoSrc = dept.head_photo_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(leaderLabel) + '&background=0c2340&color=c9972c&size=400');
+          const showEmail = dept.show_email !== false && dept.head_email;
+          const showPhone = dept.show_phone !== false && dept.head_phone;
+          const showWa = dept.show_whatsapp !== false && (dept.head_whatsapp || dept.head_phone);
+        %>
+          <article class="dept-head-card">
+            <img class="dept-head-photo" src="<%= photoSrc %>" alt="<%= leaderLabel %>" />
+            <div class="dept-head-body">
+              <span class="badge"><%= dept.name %></span>
+              <h3><%= leaderLabel %></h3>
+              <% if (showEmail) { %><p class="dept-contact-line"><%= dept.head_email %></p><% } %>
+              <p class="dept-bio"><%= dept.head_message || ('Serving with dedication in the ' + dept.name + ' ministry.') %></p>
+              <div class="card-actions">
+                <% if (showEmail) { %><a class="icon-btn icon-mail" href="mailto:<%= dept.head_email %>" title="Email Department Head"><i class="fas fa-envelope"></i></a><% } %>
+                <% if (showPhone) { %><a class="icon-btn icon-call" href="tel:<%= dept.head_phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+                <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (dept.head_whatsapp || dept.head_phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>
