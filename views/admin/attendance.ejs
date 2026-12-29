@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><%= title || 'Bethel SDA Church Database' %></title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --sidebar: #1e3a5f;
@@ -19,6 +21,9 @@
       --green: #10b981;
       --excel-header: #0d9488;
       --excel-stripe: #f1f5f9;
+      --amber-bg: #fef3c7;
+      --amber-ink: #92400e;
+      --indigo: #4f46e5;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
@@ -98,16 +103,22 @@
     }
     .btn-primary:hover:not(:disabled) { background: #0f766e; transform: translateY(-1px); }
     .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-pdf {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0d9488 100%);
+      color: #fff; border: 0; padding: 10px 18px;
+      border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+    }
+    .btn-pdf:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
     .btn-soft {
       background: #e2e8f0; color: var(--text); border: 1px solid var(--border);
       padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
-      transition: background 0.2s;
     }
     .btn-soft:hover { background: #cbd5e1; }
     .btn-outline {
       background: #fff; color: var(--text); border: 1px solid var(--border);
       padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
     }
     .btn-outline:hover { border-color: var(--accent); background: var(--accent-soft); }
     .btn-check {
@@ -115,6 +126,7 @@
       border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
     }
     .btn-check.done { background: #16a34a; }
+    .btn-check:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-call {
       background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
       padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; text-decoration: none;
@@ -128,128 +140,84 @@
     .row-highlight td { background: #fef9c3 !important; }
     .pill-warn { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .pill-ok { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .pill-info { background: #e0e7ff; color: #3730a3; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-ink); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .checkin-time-cell { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.82rem; }
+
+    /* AUTOSAVE PILL */
+    .autosave-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      background: #f1f5f9; color: var(--muted);
+    }
+    .autosave-pill.saving { background: #fef3c7; color: #92400e; }
+    .autosave-pill.saved { background: #dcfce7; color: #166534; }
+    .autosave-pill.error { background: #fee2e2; color: #991b1b; }
+
+    /* SERVICE / PROGRAM BANNER */
+    .service-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; border-radius: 12px; margin-bottom: 16px;
+      background: linear-gradient(135deg, #e6f7f5 0%, #eff6ff 100%);
+      border: 1px solid #b2f5ea;
+    }
+    .service-banner strong { color: #0f766e; font-size: 0.95rem; }
+    .service-banner span { font-size: 0.82rem; color: var(--muted); }
 
     /* KPI CARDS */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 22px; }
-    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); transition: transform 0.2s, box-shadow 0.2s; }
-    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
     .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
     .kpi-val { font-size: 1.7rem; font-weight: 800; color: var(--text); margin-bottom: 4px; }
     .kpi-sub { font-size: 0.75rem; color: var(--muted); }
 
-    /* REPORTS & OVERVIEW BAR GRAPHS */
+    /* REPORTS & RECORDS */
     .rep-top-grid, .rec-top-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 20px;
+      display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px;
     }
-    .rep-hero-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    .rep-hero-card, .rep-stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px 22px; box-shadow: 0 2px 12px rgba(0,0,0,0.04);
     }
     .rep-hero-val { font-size: 2.3rem; font-weight: 600; color: var(--accent); margin-top: 12px; }
-    .rep-stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px 22px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
-    }
     .rep-stat-val { font-size: 1.65rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
     .rep-filter-grid, .rec-filter-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px 20px;
-      margin-top: 14px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; margin-top: 14px;
     }
     .rep-actions-row, .rec-actions-row {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 18px;
+      display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 18px;
     }
     .rec-actions-row { justify-content: flex-start; }
     .bar-row {
-      display: grid;
-      grid-template-columns: 118px 1fr 92px;
-      align-items: center;
-      gap: 14px;
-      padding: 9px 0;
-      font-size: 0.86rem;
+      display: grid; grid-template-columns: 118px 1fr 92px; align-items: center; gap: 14px; padding: 9px 0; font-size: 0.86rem;
     }
-    .bar-track {
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.4s ease;
-    }
+    .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s ease; }
     .bar-fill.alt { background: #6366f1; }
 
-    /* CALCULATED FAMILY CARDS (RECORDS TAB) */
-    .family-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 14px;
-    }
-    .fam-unit-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      background: #f8fafc;
-      box-shadow: 0 1px 6px rgba(0,0,0,0.03);
-    }
-    .fam-unit-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .fam-badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    .fam-member-line {
-      font-size: 0.85rem;
-      padding: 5px 0;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    /* CHARTS IN REPORTS */
+    .charts-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .chart-box { position: relative; height: 260px; width: 100%; }
+
+    /* CALCULATED FAMILY CARDS */
+    .family-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .fam-unit-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: #f8fafc; }
+    .fam-unit-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .fam-badge { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .fam-member-line { font-size: 0.85rem; padding: 5px 0; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
 
     /* CARDS & GRIDS */
     .overview-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-bottom: 18px; }
     .db-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
-    .db-card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .db-card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
     .db-card-kicker { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); margin-bottom: 4px; }
     .db-card-title { font-size: 1.15rem; font-weight: 700; }
 
-    /* ATTENDANCE HISTORY LAYOUT */
+    /* ATTENDANCE HISTORY */
     .att-summary-card {
       display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 24px 26px; margin-bottom: 20px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+      padding: 24px 26px; margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.04);
     }
     .att-summary-date { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); margin-bottom: 8px; }
     .att-summary-count { font-size: 1.55rem; font-weight: 700; color: var(--text); }
@@ -258,13 +226,11 @@
     .log-tiles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
     .log-tile {
       border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px;
-      padding: 12px 16px; min-width: 108px; cursor: pointer; text-align: left;
-      transition: border-color 0.2s, background 0.2s;
+      padding: 12px 16px; min-width: 118px; cursor: pointer; text-align: left;
     }
-    .log-tile:hover { border-color: var(--accent); }
     .log-tile.active { border-color: var(--accent); background: var(--accent-soft); }
     .log-tile strong { display: block; font-size: 0.9rem; color: var(--text); }
-    .log-tile span { font-size: 0.78rem; color: var(--muted); }
+    .log-tile span { font-size: 0.76rem; color: var(--muted); display: block; }
 
     /* SEARCH BAR */
     .search-toolbar {
@@ -275,9 +241,7 @@
       display: flex; align-items: center; gap: 8px;
       border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 12px; width: 380px; max-width: 100%; background: #fff;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(13,148,136,0.12); }
     .search-box i { color: var(--muted); font-size: 0.88rem; }
     .search-box input { border: 0; outline: none; width: 100%; font-size: 0.88rem; color: var(--text); background: transparent; }
     .empty-state { text-align: center; padding: 48px 16px; color: var(--muted); }
@@ -302,8 +266,7 @@
     table.db-table th {
       font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.6px;
       color: #fff; background: var(--excel-header); padding: 12px 10px;
-      border-bottom: 2px solid #0f766e; text-align: left; white-space: nowrap;
-      font-weight: 700;
+      border-bottom: 2px solid #0f766e; text-align: left; white-space: nowrap; font-weight: 700;
     }
     table.db-table td { padding: 10px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; background: #fff; }
     table.db-table tbody tr:nth-child(even) td { background: var(--excel-stripe); }
@@ -314,10 +277,14 @@
     .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .form-group input, .form-group select, .form-group textarea {
       width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(13,148,136,0.12);
+
+    /* CHECKBOX PILLS FOR CLASS SESSIONS */
+    .class-check-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .class-check-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+      background: #f8fafc; font-size: 0.82rem; font-weight: 600; cursor: pointer;
     }
 
     /* MODAL */
@@ -332,10 +299,16 @@
       box-shadow: 0 20px 50px rgba(0,0,0,0.22);
     }
 
+    /* OFF-SCREEN PDF EXPORT TEMPLATE */
+    #pdfExportStaging {
+      position: fixed; left: -99999px; top: 0; width: 794px; background: #ffffff; color: #1e293b;
+      padding: 24px; font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
     @media (max-width: 900px) {
       body { flex-direction: column; }
       .db-sidebar { width: 100%; }
-      .overview-grid { grid-template-columns: 1fr; }
+      .overview-grid, .charts-grid { grid-template-columns: 1fr; }
       .rep-top-grid, .rec-top-grid { grid-template-columns: 1fr 1fr; }
       .rep-filter-grid, .rec-filter-grid { grid-template-columns: 1fr; }
     }
@@ -349,6 +322,8 @@
     );
     const historyList = Array.isArray(history) ? history : [];
     const checkinRows = (typeof checkins !== 'undefined' && Array.isArray(checkins)) ? checkins : [];
+    const initialPrograms = (typeof programs !== 'undefined' && Array.isArray(programs)) ? programs : [];
+    const initialClassSessions = (typeof classSessions !== 'undefined' && Array.isArray(classSessions)) ? classSessions : [];
     const todayIso = new Date().toISOString().split('T')[0];
     const latest = historyList[0] || {};
     const selectedDate = latest.sabbath_date || todayIso;
@@ -390,13 +365,13 @@
     const lifeChildren = memberList.filter(m => (m.age_group || '').toLowerCase().includes('child') || Boolean(m.is_child)).length;
     const lifeMax = Math.max(1, lifeAdults, lifeYouth, lifeChildren);
 
-    const familyMax = Math.max(1, ...familyList.map(f => Number(f.count) || 0));
-    const topFamily = familyList.slice().sort((a, b) => (Number(b.count) || 0) - (Number(a.count) || 0))[0] || { name: '-', count: 0 };
-    const checkedMemberIds = new Set(checkinRows.map(c => String(c.member_id)));
-    const neverCheckedInCount = memberList.filter(m => !checkedMemberIds.has(String(m.id)) && Number(m.attendance_count || 0) === 0).length;
-    const trackedSabbathCount = new Set([
-      ...historyList.map(h => h.sabbath_date).filter(Boolean),
-      ...checkinRows.map(c => c.sabbath_date).filter(Boolean)
+    const isSaturdayIso = (iso) => {
+      if (!iso) return false;
+      return new Date(String(iso) + 'T00:00:00').getDay() === 6;
+    };
+    const trackedSabbathOnlyCount = new Set([
+      ...historyList.map(h => h.sabbath_date).filter(isSaturdayIso),
+      ...checkinRows.map(c => c.sabbath_date).filter(isSaturdayIso)
     ]).size;
   %>
 
@@ -462,7 +437,7 @@
         <div class="db-welcome-row">
           <div>
             <h1>Welcome Back.</h1>
-            <p>Overview</p>
+            <p>Overview · Strict Sabbath calendar (52 Sabbaths/year, Saturdays only)</p>
           </div>
           <button type="button" class="btn-primary" onclick="switchPanel('panel-checkin')">+ Start check-in</button>
         </div>
@@ -549,17 +524,30 @@
       <section id="panel-checkin" class="db-panel">
         <div class="db-welcome-row">
           <div>
-            <div class="db-kicker"><%= todayStr %> · EAT Auto-Service (&lt;11:00 Sabbath School)</div>
+            <div class="db-kicker" id="checkinServiceKicker"><%= todayStr %> · EAT Auto-Service</div>
             <h1>Check-Me-in</h1>
           </div>
-          <button type="button" class="btn-soft" onclick="openAddPersonModal()">+ Add person</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="checkinSessionSelect" style="padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:#fff; font-size:0.86rem;" onchange="filterCheckin()">
+              <option value="all">General Service / All Members</option>
+            </select>
+            <button type="button" class="btn-soft" onclick="openAddPersonModal()">+ Add person</button>
+          </div>
+        </div>
+
+        <div class="service-banner" id="checkinServiceBanner">
+          <div>
+            <strong id="checkinActiveServiceTitle">Loading service status...</strong><br />
+            <span id="checkinActiveServiceSub">Checking Saturday Sabbath, Tuesday/Friday Midweek, Special Programs, and Class Sessions.</span>
+          </div>
+          <span class="pill-info" id="checkinActiveServiceBadge">Auto-Detected</span>
         </div>
 
         <div class="db-card">
           <div class="search-toolbar">
             <div class="search-box">
               <i class="fas fa-search"></i>
-              <input type="text" id="checkinSearch" placeholder="Search name, ID, family, or phone" oninput="filterCheckin()" />
+              <input type="text" id="checkinSearch" placeholder="Search name, ID, family, class, or phone" oninput="filterCheckin()" />
             </div>
             <span id="checkinCount" style="font-size: 0.84rem; color: var(--muted);"><%= memberList.length %> people</span>
           </div>
@@ -575,6 +563,7 @@
                 <th>Name</th>
                 <th>Type</th>
                 <th>Family</th>
+                <th>Class</th>
                 <th>Phone</th>
                 <th>Check-in Time</th>
                 <th style="text-align: right;">Status</th>
@@ -584,15 +573,21 @@
               <% memberList.forEach(m => {
                 const isVis = Boolean(m.is_visitor) || m.baptized === false;
                 const isChild = Boolean(m.is_child) || (m.age_group || '').toLowerCase().includes('child');
+                const mClasses = Array.isArray(m.classes) ? m.classes.join(', ') : (m.class_name || '');
               %>
-                <tr class="checkin-row" data-id="<%= m.id %>" data-name="<%= (m.full_name || '').toLowerCase() %>" data-search="<%= (m.full_name || '').toLowerCase() %> <%= (m.family_name || '').toLowerCase() %> <%= (m.phone || '').toLowerCase() %>">
+                <tr class="checkin-row"
+                    data-id="<%= m.id %>"
+                    data-name="<%= (m.full_name || '').toLowerCase() %>"
+                    data-classes="<%= mClasses.toLowerCase() %>"
+                    data-search="<%= (m.full_name || '').toLowerCase() %> <%= (m.family_name || '').toLowerCase() %> <%= (m.phone || '').toLowerCase() %> <%= mClasses.toLowerCase() %>">
                   <td><strong><%= m.full_name %></strong></td>
                   <td><%= isVis ? 'Visitor' : (isChild ? 'Child' : (m.age_group || 'Adult')) %></td>
                   <td><%= m.family_name || '-' %></td>
+                  <td><%= mClasses || '-' %></td>
                   <td><%= m.phone || '-' %></td>
                   <td class="checkin-time-cell" data-id="<%= m.id %>">-</td>
                   <td style="text-align: right;">
-                    <button type="button" class="btn-check" data-id="<%= m.id %>" onclick="toggleCheckin(this)">Check in</button>
+                    <button type="button" class="btn-check" data-id="<%= m.id %>" data-name="<%= m.full_name %>" onclick="toggleCheckin(this)">Check in</button>
                   </td>
                 </tr>
               <% }) %>
@@ -659,7 +654,10 @@
       <section id="panel-attendance" class="db-panel">
         <div class="db-welcome-row">
           <h1 style="font-size: 2.1rem; font-weight: 700;">Attendance history</h1>
-          <input type="date" id="attendanceDatePicker" value="<%= selectedDate %>" style="padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff;" />
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="autosave-pill" id="autosavePill"><i class="fas fa-circle-check"></i> Ready</span>
+            <input type="date" id="attendanceDatePicker" value="<%= selectedDate %>" style="padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff;" />
+          </div>
         </div>
 
         <div class="att-summary-card">
@@ -669,6 +667,7 @@
             <p id="attBreakdown" style="color: var(--muted); font-size: 0.82rem; margin-top: 6px;">
               Sabbath School: <strong><%= totalSS %></strong> · Adults: <strong><%= totalAdults %></strong> · Youth: <strong><%= totalYouth %></strong> · Children: <strong><%= totalChildren %></strong> · Visitors: <strong><%= totalVisitors %></strong>
             </p>
+            <div style="margin-top:8px;" id="attServiceTypeTag"></div>
           </div>
           <button type="button" class="att-take-btn" onclick="switchPanel('panel-checkin')">Take attendance →</button>
         </div>
@@ -678,38 +677,43 @@
             <h3 style="font-size: 1.05rem; font-weight: 700;">Attendance log</h3>
             <button type="button" class="btn-outline" style="padding: 5px 12px; font-size: 0.78rem;" onclick="toggleManualForm()">Manual override</button>
           </div>
-          <div class="log-tiles">
+          <div class="log-tiles" id="attendanceLogTiles">
             <% if (historyList.length === 0) { %>
               <div class="log-tile active"><strong><%= todayIso.slice(5) %></strong><span>0 present</span></div>
             <% } %>
             <% historyList.forEach((h, idx) => {
               const total = (Number(h.divine_service_adults) || 0) + (Number(h.youth_count) || 0) + (Number(h.children_count) || 0) + (Number(h.visitors_count) || 0);
               const shortLabel = new Date(h.sabbath_date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+              const dDay = new Date(h.sabbath_date + 'T00:00:00').getDay();
+              const tag = dDay === 6 ? 'Sabbath' : (dDay === 2 || dDay === 5 ? 'Midweek' : 'Program');
             %>
-              <button type="button" class="log-tile <%= idx === 0 ? 'active' : '' %>"
+              <button type="button" class="log-tile <%= idx === 0 ? 'active' : '' %>" data-date="<%= h.sabbath_date %>"
                 onclick="selectHistoryDate(this, '<%= h.sabbath_date %>', <%= total %>, <%= Number(h.sabbath_school_count)||0 %>, <%= Number(h.divine_service_adults)||0 %>, <%= Number(h.youth_count)||0 %>, <%= Number(h.children_count)||0 %>, <%= Number(h.visitors_count)||0 %>)">
                 <strong><%= shortLabel %></strong>
-                <span><%= total %> present</span>
+                <span><%= total %> present · <%= tag %></span>
               </button>
             <% }) %>
           </div>
         </div>
 
         <div class="db-card" id="manualOverrideCard">
-          <h2 style="margin-bottom: 16px;">Record Sabbath Attendance</h2>
-          <form action="/admin/attendance" method="POST">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+            <h2>Record Attendance (Auto-saves as you type)</h2>
+            <span style="font-size:0.78rem; color:var(--muted);">Changes auto-save to Supabase after 1.2s</span>
+          </div>
+          <form id="manualAttendanceForm" action="/admin/attendance" method="POST">
             <div class="form-grid" style="margin-bottom: 14px;">
-              <div class="form-group"><label>Sabbath Date *</label><input type="date" name="sabbath_date" value="<%= todayIso %>" required /></div>
-              <div class="form-group"><label>Sabbath School</label><input type="number" min="0" name="sabbath_school_count" value="<%= totalSS %>" /></div>
-              <div class="form-group"><label>Divine Service (Adults)</label><input type="number" min="0" name="divine_service_adults" value="<%= totalAdults %>" /></div>
-              <div class="form-group"><label>Youth</label><input type="number" min="0" name="youth_count" value="<%= totalYouth %>" /></div>
-              <div class="form-group"><label>Children</label><input type="number" min="0" name="children_count" value="<%= totalChildren %>" /></div>
-              <div class="form-group"><label>Visitors</label><input type="number" min="0" name="visitors_count" value="<%= totalVisitors %>" /></div>
-              <div class="form-group"><label>Recorded By</label><input type="text" name="recorded_by" placeholder="Deacon / Deaconess name" /></div>
+              <div class="form-group"><label>Date *</label><input type="date" name="sabbath_date" id="attFormDate" value="<%= selectedDate %>" required class="att-autosave-field" /></div>
+              <div class="form-group"><label>Sabbath School / Early</label><input type="number" min="0" name="sabbath_school_count" id="attFormSS" value="<%= totalSS %>" class="att-autosave-field" /></div>
+              <div class="form-group"><label>Divine Service (Adults)</label><input type="number" min="0" name="divine_service_adults" id="attFormAdults" value="<%= totalAdults %>" class="att-autosave-field" /></div>
+              <div class="form-group"><label>Youth</label><input type="number" min="0" name="youth_count" id="attFormYouth" value="<%= totalYouth %>" class="att-autosave-field" /></div>
+              <div class="form-group"><label>Children</label><input type="number" min="0" name="children_count" id="attFormChildren" value="<%= totalChildren %>" class="att-autosave-field" /></div>
+              <div class="form-group"><label>Visitors</label><input type="number" min="0" name="visitors_count" id="attFormVisitors" value="<%= totalVisitors %>" class="att-autosave-field" /></div>
+              <div class="form-group"><label>Recorded By</label><input type="text" name="recorded_by" id="attFormBy" placeholder="Deacon / Deaconess name" class="att-autosave-field" /></div>
             </div>
             <div class="form-group" style="margin-bottom: 14px;">
               <label>Notes</label>
-              <textarea name="notes" rows="2" placeholder="Optional notes about the Sabbath service..."></textarea>
+              <textarea name="notes" id="attFormNotes" rows="2" placeholder="Optional notes about the service..." class="att-autosave-field"></textarea>
             </div>
             <button type="submit" class="btn-primary">Save Attendance Record</button>
           </form>
@@ -731,19 +735,35 @@
           <div class="db-card-kicker">Attendance report</div>
           <h3 style="font-size: 1.05rem; font-weight: 700;">Choose filters</h3>
           <div class="rep-filter-grid">
-            <div class="form-group"><label>Report type</label><select id="repType"><option value="attendance">Attendance</option><option value="directory">Directory</option></select></div>
-            <div class="form-group"><label>Sabbath date</label><input type="date" id="repSabbathDate" value="<%= selectedDate %>" /></div>
+            <div class="form-group"><label>Report type</label><select id="repType"><option value="attendance">Attendance (actual check-ins)</option><option value="directory">Directory (all matching people)</option></select></div>
+            <div class="form-group"><label>Specific date / Sabbath</label><input type="date" id="repSabbathDate" value="<%= selectedDate %>" /></div>
             <div class="form-group"><label>From date</label><input type="date" id="repFromDate" /></div>
             <div class="form-group"><label>To date</label><input type="date" id="repToDate" /></div>
             <div class="form-group"><label>Person name</label><input type="text" id="repPersonQuery" placeholder="Search by name or ID" /></div>
             <div class="form-group"><label>Gender</label><select id="repGender"><option value="">All genders</option><option value="Female">Female</option><option value="Male">Male</option></select></div>
             <div class="form-group"><label>Family</label><select id="repFamily"><option value="">All families</option><% familyList.forEach(fam => { %><option value="<%= fam.name %>"><%= fam.name %></option><% }) %></select></div>
             <div class="form-group"><label>Life stage / detail</label><select id="repLifeStage"><option value="">All details</option><option value="Adult">Adult</option><option value="Youth / Ambassador">Youth / Ambassador</option><option value="Child">Child</option><option value="Visitor">Visitor</option></select></div>
+            <div class="form-group"><label>Class</label><select id="repClass"><option value="">All classes</option><% classRows.forEach(cls => { const cname = typeof cls === 'object' ? cls.name : cls; %><option value="<%= cname %>"><%= cname %></option><% }) %></select></div>
           </div>
           <div class="rep-actions-row">
             <button type="button" class="btn-primary" onclick="runChurchReport()">Run report</button>
             <button type="button" class="btn-outline" onclick="resetChurchReport()">Reset filters</button>
-            <button type="button" class="btn-outline" onclick="downloadFilteredReportCsv()">Download results</button>
+            <button type="button" class="btn-outline" onclick="downloadFilteredReportCsv()">Download CSV</button>
+            <button type="button" class="btn-pdf" onclick="downloadGraphicalPdfReport()"><i class="fas fa-file-pdf"></i> Download PDF Report</button>
+          </div>
+        </div>
+
+        <!-- LIVE REPORT GRAPHS -->
+        <div class="charts-grid">
+          <div class="db-card">
+            <div class="db-card-kicker">Visual breakdown</div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 10px;">Attendance by church family</h3>
+            <div class="chart-box"><canvas id="repFamilyChart"></canvas></div>
+          </div>
+          <div class="db-card">
+            <div class="db-card-kicker">Composition</div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 10px;">Adults, youth, children &amp; visitors</h3>
+            <div class="chart-box"><canvas id="repCategoryChart"></canvas></div>
           </div>
         </div>
 
@@ -752,8 +772,8 @@
           <h3 id="repResultsCount" style="font-size: 1.05rem; font-weight: 700; margin-bottom: 14px;">0 results</h3>
           <div style="overflow-x: auto;">
             <table class="db-table" id="repResultsTable">
-              <thead><tr><th>DATE &amp; TIME</th><th>PERSON</th><th>GENDER</th><th>FAMILY</th><th>DETAIL</th><th>CLASS</th></tr></thead>
-              <tbody id="repResultsBody"><tr><td colspan="6" class="empty-state"><i class="far fa-dot-circle"></i>No check-ins match these filters.</td></tr></tbody>
+              <thead><tr><th>DATE &amp; TIME</th><th>SERVICE / EVENT</th><th>PERSON</th><th>GENDER</th><th>FAMILY</th><th>DETAIL</th><th>CLASS</th></tr></thead>
+              <tbody id="repResultsBody"><tr><td colspan="7" class="empty-state"><i class="far fa-dot-circle"></i>No check-ins match these filters.</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -773,14 +793,11 @@
           </div>
           <div style="overflow-x: auto;">
             <table class="db-table" id="visitorsReportTable">
-              <thead><tr><th>Full Name</th><th>Gender</th><th>Phone</th><th>WhatsApp</th><th>Family</th><th>Residence</th></tr></thead>
-              <tbody>
+              <thead><tr><th>DATE &amp; TIME</th><th>Full Name</th><th>Gender</th><th>Phone</th><th>WhatsApp</th><th>Family</th><th>Residence</th></tr></thead>
+              <tbody id="visitorsReportBody">
                 <% if (visitorList.length === 0) { %>
-                  <tr><td colspan="6" style="color: var(--muted); text-align: center; padding: 20px;">No saved visitors yet.</td></tr>
+                  <tr><td colspan="7" style="color: var(--muted); text-align: center; padding: 20px;">No saved visitors yet.</td></tr>
                 <% } %>
-                <% visitorList.forEach(v => { %>
-                  <tr><td><strong><%= v.full_name %></strong></td><td><%= v.gender || '-' %></td><td><%= v.phone || '-' %></td><td><%= v.whatsapp || '-' %></td><td><%= v.family_name || 'Visitors' %></td><td><%= v.residence || '-' %></td></tr>
-                <% }) %>
               </tbody>
             </table>
           </div>
@@ -797,7 +814,7 @@
         <div class="rec-top-grid">
           <div class="rep-hero-card"><div class="db-card-kicker">Matching records</div><div class="rep-hero-val" id="recMatchingCount"><%= memberList.length %></div></div>
           <div class="rep-stat-card"><div class="rep-stat-val"><%= totalRegistered %></div><div style="font-size: 0.8rem; color: var(--muted);">Total registered</div></div>
-          <div class="rep-stat-card"><div class="rep-stat-val" id="recNeverCheckedIn"><%= neverCheckedInCount %></div><div style="font-size: 0.8rem; color: var(--muted);">Never checked in</div></div>
+          <div class="rep-stat-card"><div class="rep-stat-val" id="recNeverCheckedIn">0</div><div style="font-size: 0.8rem; color: var(--muted);">Never checked in</div></div>
           <div class="rep-stat-card"><div class="rep-stat-val" id="recCalculatedFamiliesCount">0</div><div style="font-size: 0.8rem; color: var(--muted);">Calculated households</div></div>
         </div>
 
@@ -827,7 +844,7 @@
               <div class="db-card-kicker">Household calculation</div>
               <div class="db-card-title">Families (Husband, Wife &amp; Children)</div>
             </div>
-            <span style="font-size: 0.8rem; color: var(--muted);">Tracked Sabbaths: <strong><%= trackedSabbathCount %></strong> · Widowed households included</span>
+            <span style="font-size: 0.8rem; color: var(--muted);">Sabbaths (Saturdays only): <strong><%= trackedSabbathOnlyCount %></strong> / 52 yearly</span>
           </div>
           <div id="calculatedFamiliesGrid" class="family-cards-grid"></div>
         </div>
@@ -866,7 +883,58 @@
         <div class="db-welcome-row">
           <div>
             <h1 style="font-size: 2.1rem; font-weight: 700;">Settings</h1>
-            <p>Manage people, church families, and registration classes.</p>
+            <p>Manage people, church families, classes, special programs, and scheduled class sessions.</p>
+          </div>
+        </div>
+
+        <!-- SPECIAL PROGRAMS REGISTRY -->
+        <div class="db-card">
+          <div class="db-card-kicker">Special Programs Registry</div>
+          <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 6px;">Week of Prayer, VBS, Family Life &amp; Evangelism</h3>
+          <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 14px;">When a date falls inside a program's range, Check-in automatically activates every day for that program.</p>
+          <form id="addProgramForm" class="form-grid" style="margin-bottom: 14px;" onsubmit="addSpecialProgram(event)">
+            <div class="form-group"><label>Program Name *</label><input type="text" id="progName" required placeholder="e.g., Week of Prayer" /></div>
+            <div class="form-group"><label>Start Date *</label><input type="date" id="progStartDate" required /></div>
+            <div class="form-group"><label>End Date *</label><input type="date" id="progEndDate" required /></div>
+            <div class="form-group"><label>Start Time (EAT)</label><input type="time" id="progStartTime" value="17:30" /></div>
+            <div class="form-group"><label>End Time (EAT)</label><input type="time" id="progEndTime" value="20:00" /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;"><button type="submit" class="btn-primary" style="width:100%;">+ Add Program</button></div>
+          </form>
+          <div style="overflow-x:auto;">
+            <table class="db-table">
+              <thead><tr><th>Program</th><th>Dates</th><th>Time Window</th><th style="text-align:right;">Action</th></tr></thead>
+              <tbody id="programsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SCHEDULED CLASS SESSIONS -->
+        <div class="db-card">
+          <div class="db-card-kicker">Class Registry Check-In</div>
+          <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 6px;">Scheduled Class Sessions</h3>
+          <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 14px;">Create a session for one or combined classes (e.g., MGTs + SYLTs) so Check-in restricts to enrolled members.</p>
+          <form id="addClassSessionForm" onsubmit="addClassSession(event)">
+            <div class="form-grid" style="margin-bottom: 10px;">
+              <div class="form-group"><label>Session Title *</label><input type="text" id="sessTitle" required placeholder="e.g., MGT Leadership Training" /></div>
+              <div class="form-group"><label>Date *</label><input type="date" id="sessDate" required value="<%= todayIso %>" /></div>
+              <div class="form-group"><label>Start Time *</label><input type="time" id="sessStartTime" required value="14:00" /></div>
+              <div class="form-group"><label>End Time *</label><input type="time" id="sessEndTime" required value="16:00" /></div>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label>Select Class(es) for this session *</label>
+              <div class="class-check-group" id="sessionClassChecks">
+                <% classRows.forEach(cls => { const cname = typeof cls === 'object' ? cls.name : cls; %>
+                  <label class="class-check-pill"><input type="checkbox" value="<%= cname %>" class="sess-class-cb" /> <%= cname %></label>
+                <% }) %>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">+ Schedule Class Session</button>
+          </form>
+          <div style="overflow-x:auto; margin-top:14px;">
+            <table class="db-table">
+              <thead><tr><th>Session Title</th><th>Classes</th><th>Date</th><th>Time Window</th><th style="text-align:right;">Action</th></tr></thead>
+              <tbody id="classSessionsTableBody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -971,18 +1039,14 @@
   <div class="modal-backdrop" id="addPersonModal">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-        <div>
-          <div class="db-kicker">New Record</div>
-          <h3>Add person details</h3>
-        </div>
+        <div><div class="db-kicker">New Record</div><h3>Add person details</h3></div>
         <button type="button" class="btn-outline" style="padding: 4px 10px;" onclick="closeAddPersonModal()">×</button>
       </div>
-
       <%- include('../partials/member-registration-form', { mode: 'modal', returnTo: 'attendance' }) %>
     </div>
   </div>
 
-  <!-- EDIT PERSON DETAILS MODAL -->
+  <!-- EDIT PERSON MODAL -->
   <div class="modal-backdrop" id="editPersonModal">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
@@ -1003,36 +1067,24 @@
           <div class="form-group">
             <label>Marital status</label>
             <select name="marital_status" id="editMarital">
-              <option value="Single">Single</option>
-              <option value="Married">Married</option>
-              <option value="Divorced">Divorced</option>
-              <option value="Widowed">Widowed</option>
+              <option value="Single">Single</option><option value="Married">Married</option><option value="Divorced">Divorced</option><option value="Widowed">Widowed</option>
             </select>
           </div>
           <div class="form-group">
             <label>Married group</label>
             <select name="married_group" id="editMarriedGroup">
-              <option value="">Choose a group</option>
-              <option value="Adventist Women">Adventist Women</option>
-              <option value="Adventist Men">Adventist Men</option>
+              <option value="">Choose a group</option><option value="Adventist Women">Adventist Women</option><option value="Adventist Men">Adventist Men</option>
             </select>
           </div>
           <div class="form-group"><label>Phone number</label><input type="text" name="phone" id="editPhone" /></div>
           <div class="form-group"><label>WhatsApp number</label><input type="text" name="whatsapp" id="editWhatsapp" /></div>
           <div class="form-group">
             <label>Age category</label>
-            <select name="age_group" id="editAge">
-              <option value="Adult">Adult</option>
-              <option value="Youth / Ambassador">Youth / Ambassador</option>
-              <option value="Child">Child</option>
-            </select>
+            <select name="age_group" id="editAge"><option value="Adult">Adult</option><option value="Youth / Ambassador">Youth / Ambassador</option><option value="Child">Child</option></select>
           </div>
           <div class="form-group">
             <label>Baptized SDA member?</label>
-            <select name="baptized" id="editBaptized">
-              <option value="yes">Yes — Baptized SDA</option>
-              <option value="no">No — Visitor / Seeking Study</option>
-            </select>
+            <select name="baptized" id="editBaptized"><option value="yes">Yes — Baptized SDA</option><option value="no">No — Visitor / Seeking Study</option></select>
           </div>
         </div>
         <div class="form-group" style="margin-bottom: 14px;"><label>Residence / Zone in Kyanja</label><input type="text" name="residence" id="editResidence" /></div>
@@ -1043,6 +1095,9 @@
       </form>
     </div>
   </div>
+
+  <!-- OFF-SCREEN COLORED PDF EXPORT CONTAINER -->
+  <div id="pdfExportStaging"></div>
 
   <script>
     const INITIAL_PEOPLE = <%- JSON.stringify(memberList.map(m => ({
@@ -1071,31 +1126,105 @@
     const FAMILY_NAMES = <%- JSON.stringify(familyList.map(f => f.name)) %>;
     const REPORT_HISTORY = <%- JSON.stringify(historyList) %>;
     const INITIAL_CHECKINS = <%- JSON.stringify(checkinRows) %>;
+    const SERVER_PROGRAMS = <%- JSON.stringify(initialPrograms) %>;
+    const SERVER_CLASS_SESSIONS = <%- JSON.stringify(initialClassSessions) %>;
     const SELECTED_DATE = <%- JSON.stringify(selectedDate) %>;
+    const TODAY_ISO = <%- JSON.stringify(todayIso) %>;
+
     const CHECKIN_STORAGE_KEY = 'bethel_checked_in_' + SELECTED_DATE;
     const CHECKIN_TIME_KEY = 'bethel_checkin_times_' + SELECTED_DATE;
     const PANEL_STORAGE_KEY = 'bethel_active_panel';
+    const PROGRAMS_STORAGE_KEY = 'bethel_programs_v1';
+    const SESSIONS_STORAGE_KEY = 'bethel_class_sessions_v1';
 
     window.REPORT_PEOPLE = INITIAL_PEOPLE.slice();
     let lastFilteredRows = [];
     let lastFilteredRecords = window.REPORT_PEOPLE.slice();
     let isSubmittingMember = false;
+    let autosaveTimer = null;
+    let repFamilyChartInstance = null;
+    let repCategoryChartInstance = null;
 
     const memberSabbathMap = new Map();
     const memberLastSeenMap = new Map();
     const checkinTimeMap = new Map();
 
+    /* ---------- DATE / SABBATH / SERVICE HELPERS ---------- */
+    function isSaturday(isoDate) {
+      if (!isoDate) return false;
+      return new Date(String(isoDate) + 'T00:00:00').getDay() === 6;
+    }
+
+    function formatTimeEAT(isoTimestamp) {
+      if (!isoTimestamp) return '-';
+      const d = new Date(isoTimestamp);
+      if (isNaN(d.getTime())) return String(isoTimestamp);
+      return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function getStoredPrograms() {
+      if (Array.isArray(SERVER_PROGRAMS) && SERVER_PROGRAMS.length) {
+        saveStoredPrograms(SERVER_PROGRAMS);
+        return SERVER_PROGRAMS;
+      }
+      try {
+        const local = JSON.parse(localStorage.getItem(PROGRAMS_STORAGE_KEY) || 'null');
+        if (Array.isArray(local)) return local;
+      } catch (_) {}
+      return [];
+    }
+    function saveStoredPrograms(list) {
+      try { localStorage.setItem(PROGRAMS_STORAGE_KEY, JSON.stringify(list)); } catch (_) {}
+    }
+
+    function getStoredSessions() {
+      if (Array.isArray(SERVER_CLASS_SESSIONS) && SERVER_CLASS_SESSIONS.length) {
+        saveStoredSessions(SERVER_CLASS_SESSIONS);
+        return SERVER_CLASS_SESSIONS;
+      }
+      try {
+        const local = JSON.parse(localStorage.getItem(SESSIONS_STORAGE_KEY) || 'null');
+        if (Array.isArray(local)) return local;
+      } catch (_) {}
+      return [];
+    }
+    function saveStoredSessions(list) {
+      try { localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(list)); } catch (_) {}
+    }
+
+    function getActiveProgramForDate(isoDate) {
+      const progs = getStoredPrograms();
+      return progs.find(p => isoDate >= p.start_date && isoDate <= p.end_date) || null;
+    }
+
+    function getServiceLabel(isoDate, isoTime) {
+      const activeProg = getActiveProgramForDate(isoDate);
+      if (activeProg) return activeProg.name;
+      const d = new Date(String(isoDate) + 'T00:00:00').getDay();
+      if (d === 6) {
+        if (isoTime) {
+          const hr = new Date(isoTime).getHours();
+          return hr < 11 ? 'Sabbath School' : 'Divine Service';
+        }
+        return 'Sabbath';
+      }
+      if (d === 2) return 'Tuesday Fellowship';
+      if (d === 5) return 'Friday Fellowship';
+      return 'Special / Other';
+    }
+
     INITIAL_CHECKINS.forEach(c => {
       const id = String(c.member_id);
       if (!memberSabbathMap.has(id)) memberSabbathMap.set(id, new Set());
       if (c.sabbath_date) {
-        memberSabbathMap.get(id).add(String(c.sabbath_date));
+        if (isSaturday(c.sabbath_date)) {
+          memberSabbathMap.get(id).add(String(c.sabbath_date));
+        }
         const prev = memberLastSeenMap.get(id);
         if (!prev || String(c.sabbath_date) > prev) memberLastSeenMap.set(id, String(c.sabbath_date));
       }
       if (String(c.sabbath_date) === SELECTED_DATE && c.checked_in_at) {
-        const t = new Date(c.checked_in_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        checkinTimeMap.set(id, t);
+        checkinTimeMap.set(id, formatTimeEAT(c.checked_in_at));
       }
     });
 
@@ -1104,23 +1233,19 @@
       Object.entries(savedTimes).forEach(([id, t]) => checkinTimeMap.set(String(id), t));
     } catch (_) {}
 
+    // Strict Saturday-only Sabbaths list (52 Sabbaths/year max)
     const allTrackedSabbaths = Array.from(new Set([
-      ...REPORT_HISTORY.map(h => h.sabbath_date).filter(Boolean),
-      ...INITIAL_CHECKINS.map(c => c.sabbath_date).filter(Boolean),
-      SELECTED_DATE
+      ...REPORT_HISTORY.map(h => h.sabbath_date).filter(isSaturday),
+      ...INITIAL_CHECKINS.map(c => c.sabbath_date).filter(isSaturday),
+      ...(isSaturday(SELECTED_DATE) ? [SELECTED_DATE] : [])
     ])).sort();
 
     function showBanner(type, message) {
       const el = document.getElementById('liveActionBanner');
       if (!el) return;
       el.style.display = 'block';
-      if (type === 'error') {
-        el.style.background = '#fee2e2';
-        el.style.color = '#991b1b';
-      } else {
-        el.style.background = '#dcfce7';
-        el.style.color = '#166534';
-      }
+      el.style.background = type === 'error' ? '#fee2e2' : '#dcfce7';
+      el.style.color = type === 'error' ? '#991b1b' : '#166534';
       el.textContent = message;
     }
 
@@ -1141,7 +1266,6 @@
         return new Set();
       }
     }
-
     function saveCheckedIds(set) {
       try {
         sessionStorage.setItem(CHECKIN_STORAGE_KEY, JSON.stringify(Array.from(set)));
@@ -1151,6 +1275,184 @@
       } catch (_) {}
     }
 
+    /* ---------- SPECIAL PROGRAMS & CLASS SESSIONS UI ---------- */
+    function renderProgramsAndSessions() {
+      const progs = getStoredPrograms();
+      const progBody = document.getElementById('programsTableBody');
+      if (progBody) {
+        progBody.innerHTML = progs.length
+          ? progs.map(p => `
+              <tr>
+                <td><strong>${p.name}</strong></td>
+                <td>${p.start_date} &rarr; ${p.end_date}</td>
+                <td>${p.start_time || '-'} – ${p.end_time || '-'}</td>
+                <td style="text-align:right;"><button type="button" class="btn-outline" style="padding:4px 10px;font-size:0.76rem;color:#b91c1c;" onclick="deleteSpecialProgram('${p.id}')">Remove</button></td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No special programs scheduled yet.</td></tr>';
+      }
+
+      const sessions = getStoredSessions();
+      const sessBody = document.getElementById('classSessionsTableBody');
+      if (sessBody) {
+        sessBody.innerHTML = sessions.length
+          ? sessions.map(s => `
+              <tr>
+                <td><strong>${s.title}</strong></td>
+                <td>${(s.class_names || []).join(', ')}</td>
+                <td>${s.session_date}</td>
+                <td>${s.start_time} – ${s.end_time}</td>
+                <td style="text-align:right;"><button type="button" class="btn-outline" style="padding:4px 10px;font-size:0.76rem;color:#b91c1c;" onclick="deleteClassSession('${s.id}')">Remove</button></td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No scheduled class sessions yet.</td></tr>';
+      }
+
+      const sel = document.getElementById('checkinSessionSelect');
+      if (sel) {
+        const cur = sel.value;
+        sel.innerHTML = '<option value="all">General Service / All Members</option>' +
+          sessions.map(s => `<option value="${s.id}">${s.title} (${(s.class_names || []).join(' + ')}) · ${s.session_date}</option>`).join('');
+        if (Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
+      }
+
+      updateCheckinServiceBanner();
+    }
+
+    function updateCheckinServiceBanner() {
+      const titleEl = document.getElementById('checkinActiveServiceTitle');
+      const subEl = document.getElementById('checkinActiveServiceSub');
+      const badgeEl = document.getElementById('checkinActiveServiceBadge');
+      const activeProg = getActiveProgramForDate(TODAY_ISO);
+      const day = new Date(TODAY_ISO + 'T00:00:00').getDay();
+
+      if (activeProg) {
+        titleEl.textContent = `Active Program: ${activeProg.name}`;
+        subEl.textContent = `Auto-activated for ${activeProg.start_date} to ${activeProg.end_date} (${activeProg.start_time || 'All day'} – ${activeProg.end_time || ''})`;
+        badgeEl.textContent = 'Special Program';
+        badgeEl.className = 'pill-amber';
+      } else if (day === 6) {
+        const hr = new Date().getHours();
+        titleEl.textContent = hr < 11 ? 'Sabbath School Check-in (Saturday)' : 'Divine Service Check-in (Saturday)';
+        subEl.textContent = 'Counts toward the 52 Sabbaths/year follow-up tracker.';
+        badgeEl.textContent = 'Sabbath';
+        badgeEl.className = 'pill-ok';
+      } else if (day === 2 || day === 5) {
+        const label = day === 2 ? 'Tuesday Midweek Fellowship' : 'Friday Midweek Fellowship';
+        titleEl.textContent = `${label} — Check-in Active`;
+        subEl.textContent = 'Midweek attendance is tracked separately and does not affect the 52-Sabbath counter.';
+        badgeEl.textContent = 'Midweek';
+        badgeEl.className = 'pill-info';
+      } else {
+        titleEl.textContent = 'General / Class Session Check-in';
+        subEl.textContent = 'Add a Special Program in Settings (e.g., Week of Prayer or VBS) or select a Class Session above.';
+        badgeEl.textContent = 'Off-Sabbath';
+        badgeEl.className = 'pill-warn';
+      }
+    }
+
+    window.addSpecialProgram = async function (e) {
+      e.preventDefault();
+      const draft = {
+        name: document.getElementById('progName').value.trim(),
+        start_date: document.getElementById('progStartDate').value,
+        end_date: document.getElementById('progEndDate').value,
+        start_time: document.getElementById('progStartTime').value,
+        end_time: document.getElementById('progEndTime').value
+      };
+      const resp = await fetch('/admin/programs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(draft)
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok || !data.program) {
+        showBanner('error', data.error || 'Could not save program.');
+        return;
+      }
+      const next = [data.program, ...getStoredPrograms().filter(p => String(p.id) !== String(data.program.id))];
+      SERVER_PROGRAMS.length = 0;
+      SERVER_PROGRAMS.push(...next);
+      saveStoredPrograms(next);
+      e.target.reset();
+      renderProgramsAndSessions();
+      showBanner('ok', `Saved "${data.program.name}" to Supabase.`);
+    };
+
+    window.deleteSpecialProgram = async function (id) {
+      if (!confirm('Remove this program?')) return;
+      const resp = await fetch('/admin/programs/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data.ok === false) {
+        showBanner('error', data.error || 'Could not remove program.');
+        return;
+      }
+      const next = getStoredPrograms().filter(p => String(p.id) !== String(id));
+      SERVER_PROGRAMS.length = 0;
+      SERVER_PROGRAMS.push(...next);
+      saveStoredPrograms(next);
+      renderProgramsAndSessions();
+      showBanner('ok', 'Program removed.');
+    };
+
+    window.addClassSession = async function (e) {
+      e.preventDefault();
+      const selectedClasses = Array.from(document.querySelectorAll('.sess-class-cb:checked')).map(cb => cb.value);
+      if (!selectedClasses.length) {
+        alert('Select at least one class for this session.');
+        return;
+      }
+      const draft = {
+        title: document.getElementById('sessTitle').value.trim(),
+        class_names: selectedClasses,
+        session_date: document.getElementById('sessDate').value,
+        start_time: document.getElementById('sessStartTime').value,
+        end_time: document.getElementById('sessEndTime').value
+      };
+      const resp = await fetch('/admin/class-sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(draft)
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok || !data.session) {
+        showBanner('error', data.error || 'Could not schedule class session.');
+        return;
+      }
+      const next = [data.session, ...getStoredSessions().filter(s => String(s.id) !== String(data.session.id))];
+      SERVER_CLASS_SESSIONS.length = 0;
+      SERVER_CLASS_SESSIONS.push(...next);
+      saveStoredSessions(next);
+      e.target.reset();
+      document.getElementById('sessDate').value = TODAY_ISO;
+      renderProgramsAndSessions();
+      showBanner('ok', `Scheduled "${data.session.title}" in Supabase.`);
+    };
+
+    window.deleteClassSession = async function (id) {
+      if (!confirm('Remove this class session?')) return;
+      const resp = await fetch('/admin/class-sessions/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data.ok === false) {
+        showBanner('error', data.error || 'Could not remove class session.');
+        return;
+      }
+      const next = getStoredSessions().filter(s => String(s.id) !== String(id));
+      SERVER_CLASS_SESSIONS.length = 0;
+      SERVER_CLASS_SESSIONS.push(...next);
+      saveStoredSessions(next);
+      renderProgramsAndSessions();
+      filterCheckin();
+      showBanner('ok', 'Class session removed.');
+    };
+
+    /* ---------- CHECK-IN WITH UNCHECK CONFIRMATION ---------- */
     function syncCheckinButtons() {
       const checked = getCheckedIds();
       document.querySelectorAll('.btn-check[data-id]').forEach(btn => {
@@ -1163,41 +1465,157 @@
       });
     }
 
-    function syncAttendanceTabFromCheckins(checkedPeople) {
-      const activeDate = document.getElementById('attendanceDatePicker')?.value || SELECTED_DATE;
-      const hasHistoryForDate = REPORT_HISTORY.some(h => h.sabbath_date === activeDate);
-      if (!checkedPeople.length && hasHistoryForDate) return;
+    async function toggleCheckin(btn) {
+      const id = String(btn.dataset.id || '');
+      const personName = btn.dataset.name || 'this member';
+      if (!id) return;
 
-      const adults = checkedPeople.filter(p => !p.is_visitor && !p.is_child && !(p.age_group || '').toLowerCase().includes('youth')).length;
-      const youth = checkedPeople.filter(p => !p.is_visitor && (p.age_group || '').toLowerCase().includes('youth')).length;
-      const children = checkedPeople.filter(p => !p.is_visitor && p.is_child).length;
-      const visitors = checkedPeople.filter(p => p.is_visitor).length;
-      const total = checkedPeople.length;
+      const checked = getCheckedIds();
+      const isCurrentlyChecked = checked.has(id);
 
-      const upper = new Date(activeDate + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
-      const dateLbl = document.getElementById('attSelectedDateLabel');
-      const presLbl = document.getElementById('attPresentLabel');
-      const brk = document.getElementById('attBreakdown');
-      if (dateLbl) dateLbl.textContent = upper;
-      if (presLbl) presLbl.textContent = total + ' people present';
-      if (brk) {
-        brk.innerHTML = `Sabbath School: <strong>${total}</strong> · Adults: <strong>${adults}</strong> · Youth: <strong>${youth}</strong> · Children: <strong>${children}</strong> · Visitors: <strong>${visitors}</strong>`;
+      // Guard against accidental unchecking
+      if (isCurrentlyChecked) {
+        const confirmed = confirm(`Are you sure you want to uncheck "${personName}" for today?`);
+        if (!confirmed) return;
       }
 
-      const form = document.querySelector('#manualOverrideCard form');
-      if (form) {
-        const setVal = (name, val) => {
-          const inp = form.querySelector(`[name="${name}"]`);
-          if (inp) inp.value = String(val);
+      const willCheck = !isCurrentlyChecked;
+      const activeDate = document.getElementById('attendanceDatePicker')?.value || SELECTED_DATE;
+      const nowTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      if (willCheck) {
+        checked.add(id);
+        checkinTimeMap.set(id, nowTime);
+        if (isSaturday(activeDate)) {
+          if (!memberSabbathMap.has(id)) memberSabbathMap.set(id, new Set());
+          memberSabbathMap.get(id).add(activeDate);
+        }
+        memberLastSeenMap.set(id, activeDate);
+      } else {
+        checked.delete(id);
+        checkinTimeMap.delete(id);
+        if (isSaturday(activeDate)) memberSabbathMap.get(id)?.delete(activeDate);
+      }
+
+      saveCheckedIds(checked);
+      syncCheckinButtons();
+      updateOverviewLive();
+      applyChurchRecords();
+      renderVisitorsTable();
+
+      try {
+        await fetch('/admin/attendance/checkin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            member_id: id,
+            sabbath_date: activeDate,
+            checked: willCheck
+          })
+        });
+      } catch (_) {}
+    }
+
+    /* ---------- ATTENDANCE DATE PICKER + AUTOSAVE ---------- */
+    function loadAttendanceDate(dateStr) {
+      if (!dateStr) return;
+      const hist = REPORT_HISTORY.find(h => String(h.sabbath_date) === String(dateStr));
+      const dayCheckins = INITIAL_CHECKINS.filter(c => String(c.sabbath_date) === String(dateStr));
+      const checkedPeople = dayCheckins.map(c => (window.REPORT_PEOPLE || []).find(p => String(p.id) === String(c.member_id))).filter(Boolean);
+
+      const ss = hist ? (Number(hist.sabbath_school_count) || 0) : checkedPeople.length;
+      const adults = hist ? (Number(hist.divine_service_adults) || 0) : checkedPeople.filter(p => !p.is_visitor && !p.is_child && !(p.age_group || '').toLowerCase().includes('youth')).length;
+      const youth = hist ? (Number(hist.youth_count) || 0) : checkedPeople.filter(p => !p.is_visitor && (p.age_group || '').toLowerCase().includes('youth')).length;
+      const children = hist ? (Number(hist.children_count) || 0) : checkedPeople.filter(p => !p.is_visitor && p.is_child).length;
+      const visitors = hist ? (Number(hist.visitors_count) || 0) : checkedPeople.filter(p => p.is_visitor).length;
+      const total = adults + youth + children + visitors;
+
+      const upper = new Date(dateStr + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
+      document.getElementById('attSelectedDateLabel').textContent = upper;
+      document.getElementById('attPresentLabel').textContent = total + ' people present';
+      document.getElementById('attBreakdown').innerHTML =
+        `Sabbath School: <strong>${ss}</strong> · Adults: <strong>${adults}</strong> · Youth: <strong>${youth}</strong> · Children: <strong>${children}</strong> · Visitors: <strong>${visitors}</strong>`;
+
+      const svcLabel = getServiceLabel(dateStr);
+      const tagEl = document.getElementById('attServiceTypeTag');
+      if (tagEl) {
+        tagEl.innerHTML = `<span class="pill-info"><i class="fas fa-calendar-day"></i> ${svcLabel}</span>`;
+      }
+
+      document.getElementById('attFormDate').value = dateStr;
+      document.getElementById('attFormSS').value = ss;
+      document.getElementById('attFormAdults').value = adults;
+      document.getElementById('attFormYouth').value = youth;
+      document.getElementById('attFormChildren').value = children;
+      document.getElementById('attFormVisitors').value = visitors;
+      document.getElementById('attFormBy').value = hist?.recorded_by || '';
+      document.getElementById('attFormNotes').value = hist?.notes || '';
+
+      document.querySelectorAll('.log-tile').forEach(t => t.classList.toggle('active', t.dataset.date === dateStr));
+    }
+
+    function setAutosaveState(state, text) {
+      const pill = document.getElementById('autosavePill');
+      if (!pill) return;
+      pill.className = 'autosave-pill ' + (state || '');
+      pill.innerHTML = `<i class="fas ${state === 'saving' ? 'fa-spinner fa-spin' : (state === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-check')}"></i> ${text}`;
+    }
+
+    async function autoSaveAttendanceForm() {
+      const form = document.getElementById('manualAttendanceForm');
+      if (!form) return;
+      const dateStr = document.getElementById('attFormDate').value;
+      if (!dateStr) return;
+
+      setAutosaveState('saving', 'Saving...');
+      try {
+        const params = new URLSearchParams(new FormData(form));
+        const resp = await fetch('/admin/attendance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json' },
+          body: params.toString()
+        });
+        if (!resp.ok) throw new Error('Save failed');
+        setAutosaveState('saved', 'Auto-saved ✓');
+
+        // Keep local REPORT_HISTORY in sync
+        const existingIdx = REPORT_HISTORY.findIndex(h => h.sabbath_date === dateStr);
+        const rec = {
+          sabbath_date: dateStr,
+          sabbath_school_count: Number(document.getElementById('attFormSS').value) || 0,
+          divine_service_adults: Number(document.getElementById('attFormAdults').value) || 0,
+          youth_count: Number(document.getElementById('attFormYouth').value) || 0,
+          children_count: Number(document.getElementById('attFormChildren').value) || 0,
+          visitors_count: Number(document.getElementById('attFormVisitors').value) || 0,
+          recorded_by: document.getElementById('attFormBy').value,
+          notes: document.getElementById('attFormNotes').value
         };
-        setVal('sabbath_school_count', total);
-        setVal('divine_service_adults', adults);
-        setVal('youth_count', youth);
-        setVal('children_count', children);
-        setVal('visitors_count', visitors);
+        if (existingIdx >= 0) REPORT_HISTORY[existingIdx] = rec;
+        else REPORT_HISTORY.unshift(rec);
+        loadAttendanceDate(dateStr);
+      } catch (_) {
+        setAutosaveState('error', 'Save failed');
       }
     }
 
+    document.getElementById('attendanceDatePicker')?.addEventListener('change', (e) => {
+      loadAttendanceDate(e.target.value);
+    });
+
+    document.querySelectorAll('.att-autosave-field').forEach(inp => {
+      inp.addEventListener('input', () => {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(autoSaveAttendanceForm, 1200);
+      });
+    });
+
+    function selectHistoryDate(tileEl, dateStr) {
+      const picker = document.getElementById('attendanceDatePicker');
+      if (picker) picker.value = dateStr;
+      loadAttendanceDate(dateStr);
+    }
+
+    /* ---------- OVERVIEW LIVE ---------- */
     function updateOverviewLive() {
       const people = window.REPORT_PEOPLE || [];
       const checked = getCheckedIds();
@@ -1215,29 +1633,24 @@
       document.getElementById('legendNotCheckedVal').textContent = notChecked;
 
       const circle = document.getElementById('overviewRingCircle');
-      if (circle) {
-        circle.setAttribute('stroke-dashoffset', String(377 - (377 * pctLive) / 100));
-      }
+      if (circle) circle.setAttribute('stroke-dashoffset', String(377 - (377 * pctLive) / 100));
 
-      const famCounts = FAMILY_NAMES.map(name => {
-        const checkedInFam = checkedPeople.filter(p => String(p.family_name || '').toLowerCase() === name.toLowerCase()).length;
-        const regInFam = people.filter(p => String(p.family_name || '').toLowerCase() === name.toLowerCase()).length;
-        return { name, checkedIn: checkedInFam, registered: regInFam };
-      });
+      const famCounts = FAMILY_NAMES.map(name => ({
+        name,
+        checkedIn: checkedPeople.filter(p => String(p.family_name || '').toLowerCase() === name.toLowerCase()).length,
+        registered: people.filter(p => String(p.family_name || '').toLowerCase() === name.toLowerCase()).length
+      }));
       const famMax = Math.max(1, ...famCounts.map(f => f.checkedIn));
       const highest = famCounts.slice().sort((a, b) => b.checkedIn - a.checkedIn)[0] || { name: '-', checkedIn: 0 };
       document.getElementById('familyGraphHighest').innerHTML = `Highest: <strong>${highest.name}</strong> (${highest.checkedIn})`;
 
-      document.getElementById('familyCheckinBars').innerHTML = famCounts.map(f => {
-        const width = Math.round((f.checkedIn / famMax) * 100);
-        return `
-          <div class="bar-row">
-            <strong>${f.name}</strong>
-            <div class="bar-track"><div class="bar-fill" style="width: ${width}%;"></div></div>
-            <span style="text-align: right; color: var(--muted);">${f.checkedIn} / ${f.registered}</span>
-          </div>
-        `;
-      }).join('');
+      document.getElementById('familyCheckinBars').innerHTML = famCounts.map(f => `
+        <div class="bar-row">
+          <strong>${f.name}</strong>
+          <div class="bar-track"><div class="bar-fill" style="width: ${Math.round((f.checkedIn / famMax) * 100)}%;"></div></div>
+          <span style="text-align: right; color: var(--muted);">${f.checkedIn} / ${f.registered}</span>
+        </div>
+      `).join('');
 
       const catAdults = checkedPeople.filter(p => !p.is_visitor && !p.is_child && !(p.age_group || '').toLowerCase().includes('youth')).length;
       const catYouth = checkedPeople.filter(p => !p.is_visitor && (p.age_group || '').toLowerCase().includes('youth')).length;
@@ -1249,23 +1662,270 @@
       document.getElementById('kpiYouthChildren').textContent = catYouth + catChildren;
       document.getElementById('kpiYouthChildrenSub').textContent = `${catYouth} youth · ${catChildren} children`;
 
-      const cats = [
-        ['Adults', catAdults],
-        ['Youth', catYouth],
-        ['Children', catChildren],
-        ['Visitors', catVisitors]
-      ];
-      document.getElementById('categoryCheckinBars').innerHTML = cats.map(([label, val]) => `
+      document.getElementById('categoryCheckinBars').innerHTML = [
+        ['Adults', catAdults], ['Youth', catYouth], ['Children', catChildren], ['Visitors', catVisitors]
+      ].map(([label, val]) => `
         <div class="bar-row">
           <strong>${label}</strong>
           <div class="bar-track"><div class="bar-fill alt" style="width: ${Math.round((val / catMax) * 100)}%;"></div></div>
           <span style="text-align: right; color: var(--muted);">${val}</span>
         </div>
       `).join('');
-
-      syncAttendanceTabFromCheckins(checkedPeople);
     }
 
+    /* ---------- REPORTS (FIXED DATE + CLASS FILTER + CHARTS + PDF) ---------- */
+    function renderReportCharts(rows) {
+      const famCtx = document.getElementById('repFamilyChart');
+      const catCtx = document.getElementById('repCategoryChart');
+      if (!famCtx || !catCtx || typeof Chart === 'undefined') return;
+
+      const famData = FAMILY_NAMES.map(name => rows.filter(r => String(r.family || '').toLowerCase() === name.toLowerCase()).length);
+      if (repFamilyChartInstance) repFamilyChartInstance.destroy();
+      repFamilyChartInstance = new Chart(famCtx, {
+        type: 'bar',
+        data: {
+          labels: FAMILY_NAMES,
+          datasets: [{
+            label: 'Attendees',
+            data: famData,
+            backgroundColor: ['#0d9488', '#0284c7', '#4f46e5', '#16a34a', '#d97706', '#ec4899', '#64748b'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      const adults = rows.filter(r => r.detail === 'Adult').length;
+      const youth = rows.filter(r => String(r.detail || '').toLowerCase().includes('youth')).length;
+      const children = rows.filter(r => r.detail === 'Child').length;
+      const visitors = rows.filter(r => r.detail === 'Visitor').length;
+
+      if (repCategoryChartInstance) repCategoryChartInstance.destroy();
+      repCategoryChartInstance = new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Adults', 'Youth', 'Children', 'Visitors'],
+          datasets: [{
+            data: [adults, youth, children, visitors],
+            backgroundColor: ['#0d9488', '#4f46e5', '#f59e0b', '#e11d48']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function runChurchReport() {
+      const type = document.getElementById('repType').value;
+      const sabbathDate = document.getElementById('repSabbathDate').value || '';
+      const fromDate = document.getElementById('repFromDate').value || '';
+      const toDate = document.getElementById('repToDate').value || '';
+      const q = (document.getElementById('repPersonQuery').value || '').toLowerCase().trim();
+      const gender = document.getElementById('repGender').value;
+      const family = document.getElementById('repFamily').value;
+      const lifeStage = document.getElementById('repLifeStage').value;
+      const classFilter = document.getElementById('repClass').value;
+
+      const peopleById = new Map((window.REPORT_PEOPLE || []).map(p => [String(p.id), p]));
+      let sourceRows = [];
+
+      if (type === 'directory') {
+        sourceRows = (window.REPORT_PEOPLE || []).map(p => ({
+          date: sabbathDate || '-',
+          time: checkinTimeMap.get(String(p.id)) || '-',
+          service: 'Directory',
+          personObj: p
+        }));
+      } else {
+        const matchedCheckins = INITIAL_CHECKINS.filter(c => {
+          const d = String(c.sabbath_date || '');
+          if (fromDate || toDate) {
+            if (fromDate && d < fromDate) return false;
+            if (toDate && d > toDate) return false;
+            return true;
+          }
+          if (sabbathDate) return d === sabbathDate;
+          return true;
+        });
+
+        sourceRows = matchedCheckins.map(c => {
+          const p = peopleById.get(String(c.member_id));
+          if (!p) return null;
+          return {
+            date: c.sabbath_date || '-',
+            time: formatTimeEAT(c.checked_in_at),
+            service: getServiceLabel(c.sabbath_date, c.checked_in_at),
+            personObj: p
+          };
+        }).filter(Boolean);
+      }
+
+      const filtered = sourceRows.filter(item => {
+        const p = item.personObj;
+        if (q && !p.full_name.toLowerCase().includes(q) && !String(p.id).toLowerCase().includes(q)) return false;
+        if (gender && p.gender.toLowerCase() !== gender.toLowerCase()) return false;
+        if (family && p.family_name.toLowerCase() !== family.toLowerCase()) return false;
+        if (classFilter && !String(p.class_name || '').toLowerCase().includes(classFilter.toLowerCase())) return false;
+        if (lifeStage) {
+          if (lifeStage === 'Visitor' && !p.is_visitor) return false;
+          if (lifeStage !== 'Visitor' && !p.age_group.toLowerCase().includes(lifeStage.toLowerCase())) return false;
+        }
+        return true;
+      });
+
+      lastFilteredRows = filtered.map(item => ({
+        date: item.date,
+        time: item.time,
+        service: item.service,
+        person: item.personObj.full_name,
+        gender: item.personObj.gender,
+        family: item.personObj.family_name,
+        detail: item.personObj.is_visitor ? 'Visitor' : item.personObj.age_group,
+        className: item.personObj.class_name
+      }));
+
+      document.getElementById('repFilteredTotal').textContent = filtered.length;
+      document.getElementById('repPeopleReported').textContent = new Set(filtered.map(i => i.personObj.id)).size;
+      document.getElementById('repFemaleAttendees').textContent = filtered.filter(i => i.personObj.gender.toLowerCase() === 'female').length;
+      document.getElementById('repMaleAttendees').textContent = filtered.filter(i => i.personObj.gender.toLowerCase() === 'male').length;
+      document.getElementById('repResultsCount').textContent = filtered.length + ' results';
+
+      const tbody = document.getElementById('repResultsBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><i class="far fa-dot-circle"></i>No check-ins match these filters.</td></tr>';
+      } else {
+        tbody.innerHTML = lastFilteredRows.map(r => `
+          <tr>
+            <td><strong>${r.date}</strong> <span style="color:var(--muted);font-size:0.78rem;">${r.time !== '-' ? '· ' + r.time : ''}</span></td>
+            <td><span class="pill-info">${r.service}</span></td>
+            <td><strong>${r.person}</strong></td>
+            <td>${r.gender}</td>
+            <td>${r.family || '-'}</td>
+            <td>${r.detail}</td>
+            <td>${r.className || '-'}</td>
+          </tr>
+        `).join('');
+      }
+
+      renderReportCharts(lastFilteredRows);
+    }
+
+    function renderVisitorsTable() {
+      const tbody = document.getElementById('visitorsReportBody');
+      const countEl = document.getElementById('visitorsTotalCount');
+      if (!tbody) return;
+
+      const visitors = (window.REPORT_PEOPLE || []).filter(p => p.is_visitor);
+      if (countEl) countEl.textContent = visitors.length;
+      if (!visitors.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color: var(--muted); text-align: center; padding: 20px;">No saved visitors yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = visitors.map(v => {
+        const latestCi = INITIAL_CHECKINS
+          .filter(c => String(c.member_id) === String(v.id))
+          .sort((a, b) => String(b.checked_in_at || b.sabbath_date || '').localeCompare(String(a.checked_in_at || a.sabbath_date || '')))[0];
+        const datePart = latestCi?.sabbath_date || v.registered || '-';
+        const timePart = latestCi?.checked_in_at ? formatTimeEAT(latestCi.checked_in_at) : (checkinTimeMap.get(String(v.id)) || '');
+        return `
+          <tr>
+            <td><strong>${datePart}</strong> ${timePart ? `<span style="color:var(--muted);font-size:0.78rem;">· ${timePart}</span>` : ''}</td>
+            <td><strong>${v.full_name}</strong></td>
+            <td>${v.gender || '-'}</td>
+            <td>${v.phone || '-'}</td>
+            <td>${v.whatsapp || '-'}</td>
+            <td>${v.family_name || 'Visitors'}</td>
+            <td>${v.residence || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resetChurchReport() {
+      document.getElementById('repType').value = 'attendance';
+      document.getElementById('repFromDate').value = '';
+      document.getElementById('repToDate').value = '';
+      document.getElementById('repPersonQuery').value = '';
+      document.getElementById('repGender').value = '';
+      document.getElementById('repFamily').value = '';
+      document.getElementById('repLifeStage').value = '';
+      document.getElementById('repClass').value = '';
+      runChurchReport();
+    }
+
+    function downloadGraphicalPdfReport() {
+      const staging = document.getElementById('pdfExportStaging');
+      if (!staging || typeof html2pdf === 'undefined') {
+        alert('PDF library still loading — please try again in a second.');
+        return;
+      }
+
+      const sabbathDate = document.getElementById('repSabbathDate').value || TODAY_ISO;
+      const fromDate = document.getElementById('repFromDate').value;
+      const toDate = document.getElementById('repToDate').value;
+      const rangeLabel = (fromDate || toDate) ? `${fromDate || '...'} to ${toDate || '...'}` : sabbathDate;
+
+      const histRec = REPORT_HISTORY.find(h => h.sabbath_date === sabbathDate) || {};
+      const ssCount = Number(histRec.sabbath_school_count) || lastFilteredRows.filter(r => r.service === 'Sabbath School').length;
+      const divineCount = Number(histRec.divine_service_adults) || lastFilteredRows.filter(r => r.service === 'Divine Service').length;
+      const kidsCount = lastFilteredRows.filter(r => r.detail === 'Child').length;
+      const visCount = lastFilteredRows.filter(r => r.detail === 'Visitor').length;
+
+      const famChartImg = repFamilyChartInstance ? repFamilyChartInstance.toBase64Image() : '';
+      const catChartImg = repCategoryChartInstance ? repCategoryChartInstance.toBase64Image() : '';
+
+      staging.innerHTML = `
+        <div style="border-radius:12px; overflow:hidden; border:1px solid #cbd5e1;">
+          <div style="background:linear-gradient(135deg,#1e3a5f 0%,#0d9488 100%); color:#fff; padding:20px 24px;">
+            <h1 style="margin:0; font-size:20px; font-weight:800;">BETHEL SDA CHURCH KYANJA</h1>
+            <p style="margin:4px 0 0; font-size:12px; opacity:0.9;">Detailed Attendance &amp; Fellowship Report · ${rangeLabel}</p>
+          </div>
+          <div style="padding:18px 20px;">
+            <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:16px;">
+              <div style="background:#e6f7f5; padding:10px; border-radius:8px; text-align:center;"><div style="font-size:10px;color:#0f766e;font-weight:700;">TOTAL</div><div style="font-size:18px;font-weight:800;">${lastFilteredRows.length}</div></div>
+              <div style="background:#eff6ff; padding:10px; border-radius:8px; text-align:center;"><div style="font-size:10px;color:#1d4ed8;font-weight:700;">SABBATH SCH.</div><div style="font-size:18px;font-weight:800;">${ssCount}</div></div>
+              <div style="background:#e0e7ff; padding:10px; border-radius:8px; text-align:center;"><div style="font-size:10px;color:#3730a3;font-weight:700;">DIVINE</div><div style="font-size:18px;font-weight:800;">${divineCount}</div></div>
+              <div style="background:#fef3c7; padding:10px; border-radius:8px; text-align:center;"><div style="font-size:10px;color:#92400e;font-weight:700;">CHILDREN</div><div style="font-size:18px;font-weight:800;">${kidsCount}</div></div>
+              <div style="background:#fee2e2; padding:10px; border-radius:8px; text-align:center;"><div style="font-size:10px;color:#991b1b;font-weight:700;">VISITORS</div><div style="font-size:18px;font-weight:800;">${visCount}</div></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:14px; margin-bottom:16px;">
+              <div style="border:1px solid #e2e8f0; border-radius:8px; padding:10px;"><div style="font-size:11px;font-weight:700;margin-bottom:6px;color:#1e3a5f;">Attendance by Family</div>${famChartImg ? `<img src="${famChartImg}" style="width:100%;height:auto;" />` : ''}</div>
+              <div style="border:1px solid #e2e8f0; border-radius:8px; padding:10px;"><div style="font-size:11px;font-weight:700;margin-bottom:6px;color:#1e3a5f;">Category Breakdown</div>${catChartImg ? `<img src="${catChartImg}" style="width:100%;height:auto;" />` : ''}</div>
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:10px;">
+              <thead><tr style="background:#0d9488; color:#fff;"><th style="padding:6px;text-align:left;">Date</th><th style="padding:6px;text-align:left;">Time</th><th style="padding:6px;text-align:left;">Service</th><th style="padding:6px;text-align:left;">Name</th><th style="padding:6px;text-align:left;">Family</th><th style="padding:6px;text-align:left;">Detail</th><th style="padding:6px;text-align:left;">Class</th></tr></thead>
+              <tbody>
+                ${lastFilteredRows.map((r, i) => `
+                  <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f1f5f9'}; border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:5px;">${r.date}</td>
+                    <td style="padding:5px;">${r.time}</td>
+                    <td style="padding:5px;">${r.service}</td>
+                    <td style="padding:5px;font-weight:700;">${r.person}</td>
+                    <td style="padding:5px;">${r.family || '-'}</td>
+                    <td style="padding:5px;">${r.detail}</td>
+                    <td style="padding:5px;">${r.className || '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      html2pdf().set({
+        margin: 8,
+        filename: `bethel-attendance-report-${sabbathDate}.pdf`,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(staging).save();
+    }
+
+    /* ---------- PANEL SWITCH & MODALS ---------- */
     function switchPanel(panelId) {
       if (!document.getElementById(panelId)) return;
       document.querySelectorAll('.db-nav button').forEach(b => b.classList.toggle('active', b.dataset.panel === panelId));
@@ -1274,25 +1934,21 @@
         sessionStorage.setItem(PANEL_STORAGE_KEY, panelId);
         history.replaceState(null, '', '#' + panelId);
       } catch (_) {}
+      if (panelId === 'panel-reports') runChurchReport();
     }
     window.switchPanel = switchPanel;
-
-    document.querySelectorAll('.db-nav button').forEach(btn => {
-      btn.addEventListener('click', () => switchPanel(btn.dataset.panel));
-    });
+    document.querySelectorAll('.db-nav button').forEach(btn => btn.addEventListener('click', () => switchPanel(btn.dataset.panel)));
 
     function toggleManualForm() {
       const card = document.getElementById('manualOverrideCard');
       if (card) card.style.display = card.style.display === 'none' ? '' : 'none';
     }
-
     function openAddPersonModal() {
       if (typeof window.clearRegistrationForm === 'function') window.clearRegistrationForm();
       document.getElementById('addPersonModal').classList.add('open');
       if (typeof window.syncRegistrationForm === 'function') window.syncRegistrationForm('init');
     }
     window.openAddPersonModal = openAddPersonModal;
-
     function closeAddPersonModal() {
       if (typeof window.clearRegistrationForm === 'function') window.clearRegistrationForm();
       document.getElementById('addPersonModal').classList.remove('open');
@@ -1324,13 +1980,10 @@
       if (btnEl) btnEl.disabled = true;
       try {
         const resp = await fetch('/admin/members/delete/' + encodeURIComponent(memberId), {
-          method: 'POST',
-          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+          method: 'POST', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
         });
         const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || data.ok === false) {
-          throw new Error(data.error || `Delete failed (HTTP ${resp.status})`);
-        }
+        if (!resp.ok || data.ok === false) throw new Error(data.error || `Delete failed (HTTP ${resp.status})`);
         window.REPORT_PEOPLE = (window.REPORT_PEOPLE || []).filter(p => String(p.id) !== String(memberId));
         const checked = getCheckedIds();
         checked.delete(String(memberId));
@@ -1339,6 +1992,7 @@
         document.querySelectorAll(`tr[data-id="${memberId}"]`).forEach(tr => tr.remove());
         updateOverviewLive();
         applyChurchRecords();
+        renderVisitorsTable();
         showBanner('ok', 'Member deleted.');
       } catch (err) {
         if (btnEl) btnEl.disabled = false;
@@ -1347,165 +2001,21 @@
     }
     window.deleteMemberById = deleteMemberById;
 
-    async function toggleCheckin(btn) {
-      const id = String(btn.dataset.id || '');
-      if (!id) return;
-      const checked = getCheckedIds();
-      const willCheck = !checked.has(id);
-      const activeDate = document.getElementById('attendanceDatePicker')?.value || SELECTED_DATE;
-      const nowTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-      if (willCheck) {
-        checked.add(id);
-        checkinTimeMap.set(id, nowTime);
-        if (!memberSabbathMap.has(id)) memberSabbathMap.set(id, new Set());
-        memberSabbathMap.get(id).add(activeDate);
-        memberLastSeenMap.set(id, activeDate);
-      } else {
-        checked.delete(id);
-        checkinTimeMap.delete(id);
-        memberSabbathMap.get(id)?.delete(activeDate);
-      }
-      saveCheckedIds(checked);
-      syncCheckinButtons();
-      updateOverviewLive();
-      applyChurchRecords();
-
-      try {
-        await fetch('/admin/attendance/checkin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            member_id: id,
-            sabbath_date: activeDate,
-            checked: willCheck
-          })
-        });
-      } catch (_) {}
-    }
-
-    document.addEventListener('submit', async (e) => {
-      const form = e.target;
-      if (!form || !form.closest('#addPersonModal')) return;
-      e.preventDefault();
-      if (isSubmittingMember) return;
-
-      const rawName = String(form.querySelector('[name="full_name"]')?.value || '').trim();
-      const fullName = rawName.toLowerCase();
-      const phone = String(form.querySelector('[name="phone"]')?.value || '').trim();
-      const duplicate = (window.REPORT_PEOPLE || []).some(p =>
-        String(p.full_name || '').trim().toLowerCase() === fullName ||
-        (phone && String(p.phone || '').trim() === phone)
-      );
-      if (duplicate) {
-        showBanner('error', 'User already exists.');
-        return;
-      }
-
-      isSubmittingMember = true;
-      const submitBtn = form.querySelector('button[type="submit"]');
-      const origText = submitBtn ? submitBtn.textContent : '';
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
-
-      try {
-        const params = new URLSearchParams(new FormData(form));
-        const resp = await fetch('/admin/attendance/members', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          },
-          body: params.toString()
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (resp.status === 409 || /already exists/i.test(data.error || '')) {
-          showBanner('error', 'User already exists.');
-          return;
-        }
-        if (!resp.ok || !data.ok) {
-          throw new Error(data.error || 'Could not save member.');
-        }
-        const savedName = encodeURIComponent(data.member?.full_name || rawName);
-        window.location.href = `/admin/attendance?saved=1&added=${savedName}#panel-checkin`;
-      } catch (err) {
-        showBanner('error', err.message || 'Failed to save member.');
-      } finally {
-        isSubmittingMember = false;
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
-      }
-    }, true);
-
-    function computeAttendanceStats(person) {
-      const id = String(person.id);
-      const attendedSet = memberSabbathMap.get(id) || new Set();
-      const attendedCount = Math.max(attendedSet.size, Number(person.attendance || 0));
-      const missedCount = Math.max(0, allTrackedSabbaths.length - attendedSet.size);
-      const lastSeen = memberLastSeenMap.get(id) || (attendedCount > 0 ? 'Recorded' : 'Never');
-      return { attendedCount, missedCount, lastSeen, never: attendedCount === 0 };
-    }
-
-    function renderCalculatedFamilies(people) {
-      const byId = new Map(people.map(p => [String(p.id), p]));
-      const visited = new Set();
-      const households = [];
-
-      people.forEach(p => {
-        if (p.is_child || visited.has(String(p.id))) return;
-        const spouse = p.partner_id ? byId.get(String(p.partner_id)) : null;
-        const membersInUnit = [p];
-        visited.add(String(p.id));
-        if (spouse && !visited.has(String(spouse.id))) {
-          membersInUnit.push(spouse);
-          visited.add(String(spouse.id));
-        }
-        const unitIds = new Set(membersInUnit.map(x => String(x.id)));
-        const children = people.filter(c =>
-          c.is_child && (unitIds.has(String(c.father_id)) || unitIds.has(String(c.mother_id)))
-        );
-        let husband = null, wife = null;
-        membersInUnit.forEach(m => {
-          if (m.gender.toLowerCase() === 'male' && !husband) husband = m;
-          else if (m.gender.toLowerCase() === 'female' && !wife) wife = m;
-          else if (!husband) husband = m;
-          else wife = m;
-        });
-        const isWidowedSolo = membersInUnit.length === 1 && p.marital_status.toLowerCase() === 'widowed';
-        const title = isWidowedSolo
-          ? `${p.full_name} Household`
-          : (husband && wife ? `${husband.full_name} & ${wife.full_name}` : p.full_name);
-
-        households.push({
-          title,
-          badge: isWidowedSolo ? 'Widowed household' : (p.family_name || 'Household'),
-          husband: husband ? husband.full_name : (isWidowedSolo ? 'Not listed (widowed)' : '-'),
-          wife: wife ? wife.full_name : (isWidowedSolo ? 'Not listed (widowed)' : '-'),
-          children: children.map(c => c.full_name)
-        });
-      });
-
-      document.getElementById('recCalculatedFamiliesCount').textContent = households.length;
-      const grid = document.getElementById('calculatedFamiliesGrid');
-      if (!households.length) {
-        grid.innerHTML = '<div class="empty-state">No linked households yet.</div>';
-        return;
-      }
-      grid.innerHTML = households.map(h => `
-        <div class="fam-unit-card">
-          <div class="fam-unit-head"><strong>${h.title}</strong><span class="fam-badge">${h.badge}</span></div>
-          <div class="fam-member-line"><span>Husband</span><strong>${h.husband}</strong></div>
-          <div class="fam-member-line"><span>Wife</span><strong>${h.wife}</strong></div>
-          <div class="fam-member-line"><span>Children (${h.children.length})</span><strong>${h.children.length ? h.children.join(', ') : 'None linked'}</strong></div>
-        </div>
-      `).join('');
-    }
-
+    /* ---------- CHECK-IN FILTERING (WITH CLASS SESSION LOCK) ---------- */
     function filterCheckin() {
       const q = (document.getElementById('checkinSearch').value || '').toLowerCase().trim();
+      const sessionId = document.getElementById('checkinSessionSelect')?.value || 'all';
+      const activeSession = sessionId !== 'all' ? getStoredSessions().find(s => String(s.id) === String(sessionId)) : null;
+
       const rows = document.querySelectorAll('.checkin-row');
       let visible = 0;
       rows.forEach(r => {
-        const show = !q || r.dataset.search.includes(q);
+        let matchSession = true;
+        if (activeSession && Array.isArray(activeSession.class_names) && activeSession.class_names.length) {
+          const rowClasses = r.dataset.classes || '';
+          matchSession = activeSession.class_names.some(cname => rowClasses.includes(cname.toLowerCase()));
+        }
+        const show = matchSession && (!q || r.dataset.search.includes(q));
         r.style.display = show ? '' : 'none';
         if (show) visible++;
       });
@@ -1532,99 +2042,62 @@
       document.getElementById('settingsPeopleCount').textContent = visible + ' people';
     }
 
-    function selectHistoryDate(tileEl, dateStr, total, ss, adults, youth, children, visitors) {
-      document.querySelectorAll('.log-tile').forEach(t => t.classList.remove('active'));
-      if (tileEl) tileEl.classList.add('active');
-      const picker = document.getElementById('attendanceDatePicker');
-      if (picker) picker.value = dateStr;
-      const repPicker = document.getElementById('repSabbathDate');
-      if (repPicker) repPicker.value = dateStr;
-      const upper = new Date(dateStr + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
-      document.getElementById('attSelectedDateLabel').textContent = upper;
-      document.getElementById('attPresentLabel').textContent = total + ' people present';
-      const breakdown = document.getElementById('attBreakdown');
-      if (breakdown) {
-        breakdown.innerHTML = `Sabbath School: <strong>${ss}</strong> · Adults: <strong>${adults}</strong> · Youth: <strong>${youth}</strong> · Children: <strong>${children}</strong> · Visitors: <strong>${visitors}</strong>`;
-      }
+    /* ---------- RECORDS & FOLLOW-UP ---------- */
+    function computeAttendanceStats(person) {
+      const id = String(person.id);
+      const attendedSet = memberSabbathMap.get(id) || new Set();
+      const attendedCount = attendedSet.size;
+      const missedCount = Math.max(0, allTrackedSabbaths.length - attendedSet.size);
+      const lastSeen = memberLastSeenMap.get(id) || (attendedCount > 0 ? 'Recorded' : 'Never');
+      return { attendedCount, missedCount, lastSeen, never: attendedCount === 0 && !memberLastSeenMap.has(id) };
     }
 
-    function runChurchReport() {
-      const type = document.getElementById('repType').value;
-      const sabbathDate = document.getElementById('repSabbathDate').value || '';
-      const q = (document.getElementById('repPersonQuery').value || '').toLowerCase().trim();
-      const gender = document.getElementById('repGender').value;
-      const family = document.getElementById('repFamily').value;
-      const lifeStage = document.getElementById('repLifeStage').value;
-
-      const filtered = (window.REPORT_PEOPLE || []).filter(p => {
-        if (q && !p.full_name.toLowerCase().includes(q) && !String(p.id).toLowerCase().includes(q)) return false;
-        if (gender && p.gender.toLowerCase() !== gender.toLowerCase()) return false;
-        if (family && p.family_name.toLowerCase() !== family.toLowerCase()) return false;
-        if (lifeStage) {
-          if (lifeStage === 'Visitor' && !p.is_visitor) return false;
-          if (lifeStage !== 'Visitor' && !p.age_group.toLowerCase().includes(lifeStage.toLowerCase())) return false;
-        }
-        return true;
+    function renderCalculatedFamilies(people) {
+      const byId = new Map(people.map(p => [String(p.id), p]));
+      const visited = new Set();
+      const households = [];
+      people.forEach(p => {
+        if (p.is_child || visited.has(String(p.id))) return;
+        const spouse = p.partner_id ? byId.get(String(p.partner_id)) : null;
+        const membersInUnit = [p];
+        visited.add(String(p.id));
+        if (spouse && !visited.has(String(spouse.id))) { membersInUnit.push(spouse); visited.add(String(spouse.id)); }
+        const unitIds = new Set(membersInUnit.map(x => String(x.id)));
+        const children = people.filter(c => c.is_child && (unitIds.has(String(c.father_id)) || unitIds.has(String(c.mother_id))));
+        let husband = null, wife = null;
+        membersInUnit.forEach(m => {
+          if (m.gender.toLowerCase() === 'male' && !husband) husband = m;
+          else if (m.gender.toLowerCase() === 'female' && !wife) wife = m;
+          else if (!husband) husband = m;
+          else wife = m;
+        });
+        const isWidowedSolo = membersInUnit.length === 1 && p.marital_status.toLowerCase() === 'widowed';
+        const title = isWidowedSolo ? `${p.full_name} Household` : (husband && wife ? `${husband.full_name} & ${wife.full_name}` : p.full_name);
+        households.push({
+          title, badge: isWidowedSolo ? 'Widowed household' : (p.family_name || 'Household'),
+          husband: husband ? husband.full_name : (isWidowedSolo ? 'Not listed (widowed)' : '-'),
+          wife: wife ? wife.full_name : (isWidowedSolo ? 'Not listed (widowed)' : '-'),
+          children: children.map(c => c.full_name)
+        });
       });
 
-      lastFilteredRows = filtered.map(p => ({
-        dateTime: sabbathDate || '-',
-        person: p.full_name,
-        gender: p.gender,
-        family: p.family_name,
-        detail: p.is_visitor ? 'Visitor' : p.age_group,
-        className: p.class_name
-      }));
-
-      const rec = REPORT_HISTORY.find(h => h.sabbath_date === sabbathDate);
-      const checkedCount = getCheckedIds().size;
-      const reportedTotal = rec
-        ? (Number(rec.divine_service_adults) || 0) + (Number(rec.youth_count) || 0) + (Number(rec.children_count) || 0) + (Number(rec.visitors_count) || 0)
-        : (sabbathDate === SELECTED_DATE ? checkedCount : filtered.length);
-
-      document.getElementById('repFilteredTotal').textContent = type === 'directory' ? filtered.length : reportedTotal;
-      document.getElementById('repPeopleReported').textContent = filtered.length;
-      document.getElementById('repFemaleAttendees').textContent = filtered.filter(p => p.gender.toLowerCase() === 'female').length;
-      document.getElementById('repMaleAttendees').textContent = filtered.filter(p => p.gender.toLowerCase() === 'male').length;
-      document.getElementById('repResultsCount').textContent = filtered.length + ' results';
-
-      const tbody = document.getElementById('repResultsBody');
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><i class="far fa-dot-circle"></i>No check-ins match these filters.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = filtered.map(p => `
-        <tr>
-          <td>${sabbathDate || '-'}</td>
-          <td><strong>${p.full_name}</strong></td>
-          <td>${p.gender}</td>
-          <td>${p.family_name}</td>
-          <td>${p.is_visitor ? 'Visitor' : p.age_group}</td>
-          <td>${p.class_name}</td>
-        </tr>
-      `).join('');
-    }
-
-    function resetChurchReport() {
-      document.getElementById('repType').value = 'attendance';
-      document.getElementById('repFromDate').value = '';
-      document.getElementById('repToDate').value = '';
-      document.getElementById('repPersonQuery').value = '';
-      document.getElementById('repGender').value = '';
-      document.getElementById('repFamily').value = '';
-      document.getElementById('repLifeStage').value = '';
-      lastFilteredRows = [];
-      document.getElementById('repFilteredTotal').textContent = '0';
-      document.getElementById('repPeopleReported').textContent = '0';
-      document.getElementById('repResultsCount').textContent = '0 results';
-      document.getElementById('repResultsBody').innerHTML = '<tr><td colspan="6" class="empty-state"><i class="far fa-dot-circle"></i>No check-ins match these filters.</td></tr>';
+      document.getElementById('recCalculatedFamiliesCount').textContent = households.length;
+      const grid = document.getElementById('calculatedFamiliesGrid');
+      grid.innerHTML = households.length
+        ? households.map(h => `
+            <div class="fam-unit-card">
+              <div class="fam-unit-head"><strong>${h.title}</strong><span class="fam-badge">${h.badge}</span></div>
+              <div class="fam-member-line"><span>Husband</span><strong>${h.husband}</strong></div>
+              <div class="fam-member-line"><span>Wife</span><strong>${h.wife}</strong></div>
+              <div class="fam-member-line"><span>Children (${h.children.length})</span><strong>${h.children.length ? h.children.join(', ') : 'None linked'}</strong></div>
+            </div>`).join('')
+        : '<div class="empty-state">No linked households yet.</div>';
     }
 
     function applyChurchRecords() {
       const people = window.REPORT_PEOPLE || [];
       const neverTotal = people.filter(p => computeAttendanceStats(p).never).length;
-      const neverEl = document.getElementById('recNeverCheckedIn');
-      if (neverEl) neverEl.textContent = neverTotal;
+      document.getElementById('recNeverCheckedIn').textContent = neverTotal;
 
       const q = (document.getElementById('recSearchAll').value || '').toLowerCase().trim();
       const gender = document.getElementById('recGender').value;
@@ -1636,10 +2109,7 @@
       const className = document.getElementById('recClass').value;
 
       const filtered = people.map(p => ({ ...p, stats: computeAttendanceStats(p) })).filter(p => {
-        if (q) {
-          const blob = `${p.short_id} ${p.full_name} ${p.phone} ${p.married_group} ${p.class_name} ${p.family_name}`.toLowerCase();
-          if (!blob.includes(q)) return false;
-        }
+        if (q && !`${p.short_id} ${p.full_name} ${p.phone} ${p.married_group} ${p.class_name} ${p.family_name}`.toLowerCase().includes(q)) return false;
         if (gender && p.gender.toLowerCase() !== gender.toLowerCase()) return false;
         if (family && p.family_name.toLowerCase() !== family.toLowerCase()) return false;
         if (category && p.category.toLowerCase() !== category.toLowerCase()) return false;
@@ -1657,7 +2127,7 @@
       renderCalculatedFamilies(filtered);
 
       const tbody = document.getElementById('churchRecordsBody');
-      if (filtered.length === 0) {
+      if (!filtered.length) {
         tbody.innerHTML = '<tr><td colspan="14" class="empty-state"><i class="far fa-dot-circle"></i>No records match these filters.</td></tr>';
         return;
       }
@@ -1666,138 +2136,85 @@
         const waMsg = encodeURIComponent(`Hello ${p.full_name}, greetings from Bethel SDA Church Kyanja. We missed you on Sabbath and wanted to check in on you.`);
         const callBtn = p.phone ? `<a class="btn-call" href="tel:${encodeURIComponent(p.phone)}"><i class="fas fa-phone"></i> Call</a>` : '-';
         const waBtn = waDigits ? `<a class="btn-wa" target="_blank" rel="noopener" href="https://wa.me/${waDigits}?text=${waMsg}"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : '';
-        const missedBadge = p.stats.missedCount >= 2
-          ? `<span class="pill-warn">${p.stats.missedCount} missed</span>`
-          : `<span class="pill-ok">${p.stats.missedCount} missed</span>`;
-
+        const missedBadge = p.stats.missedCount >= 2 ? `<span class="pill-warn">${p.stats.missedCount} missed</span>` : `<span class="pill-ok">${p.stats.missedCount} missed</span>`;
         return `
           <tr>
-            <td>${p.short_id}</td>
-            <td><strong>${p.full_name}</strong></td>
-            <td>${p.category}</td>
-            <td>${p.gender}</td>
-            <td>${p.family_name || '-'}</td>
-            <td>${p.phone || '-'}</td>
-            <td>${p.age_group}</td>
-            <td>${p.married_group || '-'}</td>
-            <td>${p.class_name}</td>
-            <td>${p.registered}</td>
+            <td>${p.short_id}</td><td><strong>${p.full_name}</strong></td><td>${p.category}</td><td>${p.gender}</td>
+            <td>${p.family_name || '-'}</td><td>${p.phone || '-'}</td><td>${p.age_group}</td><td>${p.married_group || '-'}</td>
+            <td>${p.class_name}</td><td>${p.registered}</td>
             <td><strong>${p.stats.attendedCount}</strong> / ${allTrackedSabbaths.length}</td>
-            <td>${missedBadge}</td>
-            <td>${p.stats.lastSeen}</td>
+            <td>${missedBadge}</td><td>${p.stats.lastSeen}</td>
             <td style="display:flex; gap:6px;">${callBtn} ${waBtn}</td>
-          </tr>
-        `;
+          </tr>`;
       }).join('');
     }
 
     function resetChurchRecords() {
-      document.getElementById('recSearchAll').value = '';
-      document.getElementById('recGender').value = '';
-      document.getElementById('recFamily').value = '';
-      document.getElementById('recCategory').value = '';
-      document.getElementById('recLifeStage').value = '';
-      document.getElementById('recMarriedGroup').value = '';
-      const followupEl = document.getElementById('recFollowup');
-      if (followupEl) followupEl.value = '';
-      document.getElementById('recClass').value = '';
+      ['recSearchAll','recGender','recFamily','recCategory','recLifeStage','recMarriedGroup','recFollowup','recClass'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
       applyChurchRecords();
     }
 
+    /* ---------- CSV EXPORTS ---------- */
     function toCsv(lines) {
-      return lines.map(line => line.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',')).join('\n');
+      return lines.map(line => line.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     }
-
     function triggerDownload(filename, content) {
       const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
 
     function downloadFilteredReportCsv() {
-      const sabbathDate = document.getElementById('repSabbathDate')?.value || new Date().toISOString().split('T')[0];
-      const rows = [['Date & Time', 'Person', 'Gender', 'Family', 'Detail', 'Class']];
-      lastFilteredRows.forEach(r => rows.push([r.dateTime, r.person, r.gender, r.family, r.detail, r.className]));
+      const sabbathDate = document.getElementById('repSabbathDate')?.value || TODAY_ISO;
+      const rows = [['Date', 'Check-in Time', 'Service / Event', 'Person', 'Gender', 'Family', 'Detail', 'Class']];
+      lastFilteredRows.forEach(r => rows.push([r.date, r.time, r.service, r.person, r.gender, r.family, r.detail, r.className]));
       triggerDownload(`bethel-report-${sabbathDate}.csv`, toCsv(rows));
     }
 
     function downloadVisitorsCsv() {
-      const sabbathDate = document.getElementById('repSabbathDate')?.value || new Date().toISOString().split('T')[0];
-      const rows = [['Full Name', 'Gender', 'Phone', 'WhatsApp', 'Family', 'Residence']];
-      Array.from(document.querySelectorAll('#visitorsReportTable tbody tr')).forEach(tr => {
+      const sabbathDate = document.getElementById('repSabbathDate')?.value || TODAY_ISO;
+      const rows = [['Date & Time', 'Full Name', 'Gender', 'Phone', 'WhatsApp', 'Family', 'Residence']];
+      Array.from(document.querySelectorAll('#visitorsReportBody tr')).forEach(tr => {
         const cells = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim());
-        if (cells.length >= 6 && !cells[0].toLowerCase().includes('no saved visitors')) rows.push(cells);
+        if (cells.length >= 7) rows.push(cells);
       });
       triggerDownload(`bethel-visitors-${sabbathDate}.csv`, toCsv(rows));
     }
 
     function downloadChurchRecordsCsv() {
-      const rows = [['Member ID', 'Full Name', 'Category', 'Gender', 'Family', 'Phone', 'Detail', 'Married Group', 'Class', 'Registered', 'Sabbaths Attended', 'Missed Sabbaths', 'Last Seen']];
+      const rows = [['Member ID','Full Name','Category','Gender','Family','Phone','Detail','Married Group','Class','Registered','Sabbaths Attended (Sat)','Missed Sabbaths','Last Seen']];
       lastFilteredRecords.forEach(p => {
-        const stats = p.stats || computeAttendanceStats(p);
-        rows.push([p.short_id, p.full_name, p.category, p.gender, p.family_name, p.phone, p.age_group, p.married_group, p.class_name, p.registered, stats.attendedCount, stats.missedCount, stats.lastSeen]);
+        const s = p.stats || computeAttendanceStats(p);
+        rows.push([p.short_id,p.full_name,p.category,p.gender,p.family_name,p.phone,p.age_group,p.married_group,p.class_name,p.registered,s.attendedCount,s.missedCount,s.lastSeen]);
       });
-      triggerDownload(`bethel-church-records-${new Date().toISOString().split('T')[0]}.csv`, toCsv(rows));
+      triggerDownload(`bethel-church-records-${TODAY_ISO}.csv`, toCsv(rows));
     }
 
     function downloadMissedTwoPlusCsv() {
-      const source = (lastFilteredRecords && lastFilteredRecords.length ? lastFilteredRecords : (window.REPORT_PEOPLE || []).map(p => ({
-        ...p,
-        stats: computeAttendanceStats(p)
-      })));
-
+      const source = lastFilteredRecords.length ? lastFilteredRecords : (window.REPORT_PEOPLE || []).map(p => ({ ...p, stats: computeAttendanceStats(p) }));
       const missedList = source.filter(p => (p.stats?.missedCount ?? computeAttendanceStats(p).missedCount) >= 2);
-      if (!missedList.length) {
-        showBanner('error', 'No members in this view have missed 2 or more Sabbaths.');
-        return;
-      }
-
-      const rows = [[
-        'Full Name',
-        'Family',
-        'Phone',
-        'WhatsApp',
-        'Sabbaths Attended',
-        'Missed Sabbaths',
-        'Last Seen'
-      ]];
-
+      if (!missedList.length) { showBanner('error', 'No members in this view have missed 2 or more Sabbaths.'); return; }
+      const rows = [['Full Name','Family','Phone','WhatsApp','Sabbaths Attended','Missed Sabbaths','Last Seen']];
       missedList.forEach(p => {
-        const stats = p.stats || computeAttendanceStats(p);
-        rows.push([
-          p.full_name,
-          p.family_name || '-',
-          p.phone || '-',
-          p.whatsapp || p.phone || '-',
-          stats.attendedCount,
-          stats.missedCount,
-          stats.lastSeen
-        ]);
+        const s = p.stats || computeAttendanceStats(p);
+        rows.push([p.full_name, p.family_name || '-', p.phone || '-', p.whatsapp || p.phone || '-', s.attendedCount, s.missedCount, s.lastSeen]);
       });
-
       triggerDownload(`bethel-missed-2plus-sabbaths-${SELECTED_DATE}.csv`, toCsv(rows));
       showBanner('ok', `Exported ${missedList.length} member(s) who missed 2+ Sabbaths.`);
     }
 
+    /* ---------- INIT ---------- */
     (function restorePanel() {
       const params = new URLSearchParams(window.location.search);
       const addedName = params.get('added');
-      const hashPanel = (window.location.hash || '').replace(/^#/, '');
-      const savedPanel = sessionStorage.getItem(PANEL_STORAGE_KEY);
-      const target = hashPanel || savedPanel;
-      if (target && document.getElementById(target)) {
-        switchPanel(target);
-      }
-
+      const target = (window.location.hash || '').replace(/^#/, '') || sessionStorage.getItem(PANEL_STORAGE_KEY);
+      if (target && document.getElementById(target)) switchPanel(target);
       if (addedName) {
         switchPanel('panel-checkin');
-        showBanner('ok', `Added "${addedName}" and opened Check-in. Tap Check in to record their time.`);
+        showBanner('ok', `Added "${addedName}" and opened Check-in.`);
         const targetRow = Array.from(document.querySelectorAll('.checkin-row')).find(r => (r.dataset.name || '') === addedName.toLowerCase());
         if (targetRow) {
           targetRow.classList.add('row-highlight');
@@ -1807,8 +2224,11 @@
       }
     })();
 
+    renderProgramsAndSessions();
     syncCheckinButtons();
     updateOverviewLive();
+    loadAttendanceDate(SELECTED_DATE);
+    renderVisitorsTable();
     applyChurchRecords();
     runChurchReport();
   </script>
