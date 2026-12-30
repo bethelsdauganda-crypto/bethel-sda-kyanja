@@ -1,0 +1,539 @@
+<%- include('../partials/header') %>
+
+<%
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _items = (typeof items !== 'undefined' && Array.isArray(items)) ? items : [];
+  const rawWa = String(_settings.pastor_whatsapp || '256700000000').replace(/[^0-9]/g, '') || '256700000000';
+
+  const totalTarget = _items.reduce(function(sum, row) {
+    const val = Number(row.target_amount);
+    return sum + (Number.isFinite(val) && val > 0 ? val : 0);
+  }, 0);
+
+  const formatUgx = function(amount) {
+    const num = Number(amount);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    return 'UGX ' + Math.round(num).toLocaleString('en-US');
+  };
+%>
+
+<style>
+  :root {
+    --dev-navy: #071a31;
+    --dev-navy-2: #0d2742;
+    --dev-gold: #d9ad55;
+    --dev-gold-bright: #efc66e;
+    --dev-gold-deep: #a9822f;
+    --dev-cream: #fbf8f1;
+    --dev-surface: #ffffff;
+    --dev-ink: #0f233c;
+    --dev-muted: #556273;
+    --dev-border: rgba(217, 173, 85, 0.28);
+    --dev-display: 'Playfair Display', Georgia, serif;
+    --dev-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  .dev-page {
+    font-family: var(--dev-body);
+    color: var(--dev-ink);
+    background: var(--dev-cream);
+    min-height: 60vh;
+  }
+
+  .dev-hero {
+    background:
+      radial-gradient(circle at 86% 22%, rgba(239, 198, 110, 0.18), transparent 44%),
+      linear-gradient(135deg, var(--dev-navy) 0%, var(--dev-navy-2) 100%);
+    color: #ffffff;
+    padding: 72px 28px 64px;
+    border-bottom: 3px solid var(--dev-gold);
+  }
+  .dev-hero-inner {
+    max-width: 1184px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .dev-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dev-gold-bright);
+    margin-bottom: 14px;
+  }
+  .dev-hero h1 {
+    font-family: var(--dev-display);
+    font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+    line-height: 1.12;
+    margin: 0 0 16px;
+    color: #ffffff;
+  }
+  .dev-hero p {
+    margin: 0 0 26px;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 1rem;
+    line-height: 1.75;
+    max-width: 620px;
+  }
+  .dev-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .dev-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--dev-gold) 0%, var(--dev-gold-bright) 100%);
+    color: var(--dev-navy);
+    font-weight: 800;
+    font-size: 0.88rem;
+    text-decoration: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .dev-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(239, 198, 110, 0.55);
+    color: var(--dev-gold-bright);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .dev-stats-panel {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--dev-border);
+    border-radius: 16px;
+    padding: 24px;
+    display: grid;
+    gap: 16px;
+  }
+  .dev-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(239, 198, 110, 0.18);
+  }
+  .dev-stat-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .dev-stat-label { font-size: 0.82rem; color: rgba(255, 255, 255, 0.78); }
+  .dev-stat-value { font-family: var(--dev-display); font-size: 1.25rem; font-weight: 700; color: var(--dev-gold-bright); }
+
+  .dev-container { max-width: 1184px; margin: 0 auto; padding: 56px 28px 68px; }
+  .dev-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .dev-filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dev-filter-btn {
+    border: 1px solid var(--dev-border);
+    background: var(--dev-surface);
+    color: var(--dev-navy);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dev-filter-btn.is-active,
+  .dev-filter-btn:hover { background: var(--dev-navy); color: var(--dev-gold-bright); border-color: var(--dev-navy); }
+
+  /* Expanded wide showcase cards */
+  .dev-showcase-list { display: grid; gap: 28px; }
+  .dev-showcase-card {
+    background: var(--dev-surface);
+    border: 1px solid #e7e0d0;
+    border-left: 5px solid var(--dev-gold);
+    border-radius: 20px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    box-shadow: 0 14px 34px rgba(7, 26, 49, 0.08);
+  }
+  .dev-carousel {
+    position: relative;
+    background: var(--dev-navy);
+    min-height: 310px;
+    overflow: hidden;
+  }
+  .dev-carousel-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.6s ease;
+  }
+  .dev-carousel-slide {
+    min-width: 100%;
+    height: 100%;
+  }
+  .dev-carousel-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .dev-carousel-dots {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    background: rgba(7, 26, 49, 0.6);
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  .dev-carousel-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .dev-carousel-dot.is-active { background: var(--dev-gold-bright); transform: scale(1.2); }
+
+  .dev-card-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 310px;
+    display: grid;
+    place-items: center;
+    color: var(--dev-gold-bright);
+    font-size: 2.6rem;
+    background: linear-gradient(135deg, var(--dev-navy) 0%, var(--dev-navy-2) 100%);
+  }
+
+  .dev-card-body {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .dev-badge {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(217, 173, 85, 0.16);
+    color: var(--dev-gold-deep);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .dev-card-body h2 {
+    font-family: var(--dev-display);
+    font-size: 1.6rem;
+    color: var(--dev-navy);
+    margin: 0 0 10px;
+    line-height: 1.25;
+  }
+  .dev-card-body p {
+    margin: 0;
+    color: var(--dev-muted);
+    font-size: 0.96rem;
+    line-height: 1.75;
+  }
+  .dev-target {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--dev-navy);
+    background: #faf6ed;
+    border: 1px solid #ece3cf;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .dev-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .dev-link-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--dev-navy);
+    color: var(--dev-gold-bright);
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .dev-link-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--dev-border);
+    background: transparent;
+    color: var(--dev-navy);
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* PDF Reader Modal */
+  .dev-pdf-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 26, 49, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+  }
+  .dev-pdf-backdrop.is-open { display: flex; }
+  .dev-pdf-modal {
+    background: #ffffff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 980px;
+    height: 85vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .dev-pdf-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: var(--dev-navy);
+    color: #fff;
+  }
+  .dev-pdf-head h3 { margin: 0; font-size: 1rem; }
+  .dev-pdf-frame { flex: 1; width: 100%; border: 0; }
+
+  @media (max-width: 900px) {
+    .dev-hero-inner,
+    .dev-showcase-card { grid-template-columns: 1fr; }
+  }
+</style>
+
+<main id="main-content" class="dev-page">
+  <section class="dev-hero">
+    <div class="dev-hero-inner">
+      <div>
+        <div class="dev-eyebrow"><i class="fa-solid fa-hammer"></i> Church Development</div>
+        <h1>Building &amp; Stewardship Initiatives</h1>
+        <p>
+          Follow Bethel SDA Church Kyanja&rsquo;s active sanctuary, infrastructure, and mission
+          development projects. Browse scrolling progress photos, read project briefs online, and download documents.
+        </p>
+        <div class="dev-actions">
+          <a class="dev-btn-gold" href="/tithe"><i class="fa-solid fa-heart"></i> Support a Project</a>
+          <a class="dev-btn-ghost" href="/resources">View All Resources</a>
+        </div>
+      </div>
+
+      <aside class="dev-stats-panel" aria-label="Development summary">
+        <div class="dev-stat-row">
+          <span class="dev-stat-label">Listed Projects</span>
+          <span class="dev-stat-value"><%= _items.length %></span>
+        </div>
+        <div class="dev-stat-row">
+          <span class="dev-stat-label">Combined Target</span>
+          <span class="dev-stat-value"><%= formatUgx(totalTarget) || 'TBD' %></span>
+        </div>
+        <div class="dev-stat-row">
+          <span class="dev-stat-label">Stewardship Desk</span>
+          <span class="dev-stat-value">Kyanja SDA</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="dev-container">
+    <div class="dev-toolbar">
+      <div class="dev-filter-group" role="tablist" aria-label="Filter development projects">
+        <button type="button" class="dev-filter-btn is-active" data-filter="all">All</button>
+        <button type="button" class="dev-filter-btn" data-filter="development">Development</button>
+        <button type="button" class="dev-filter-btn" data-filter="project">Projects</button>
+        <button type="button" class="dev-filter-btn" data-filter="resource">Resources</button>
+      </div>
+      <a class="dev-link-secondary" href="https://wa.me/<%= rawWa %>" target="_blank" rel="noopener">
+        <i class="fab fa-whatsapp"></i> Inquire with Church Office
+      </a>
+    </div>
+
+    <% if (_items.length === 0) { %>
+      <div class="dev-card-body" style="background:#fff;border-radius:16px;text-align:center;">
+        <h2>No Development Projects Published Yet</h2>
+        <p>Add projects under <strong>Development &amp; Resources</strong> in the admin dashboard to display them here.</p>
+      </div>
+    <% } else { %>
+      <div class="dev-showcase-list" id="devGrid">
+        <% _items.forEach(function(item, idx) {
+          const catText = String(item.category || 'Development Project');
+          const catLower = catText.toLowerCase();
+          const filterKey = catLower.includes('project') ? 'project' : (catLower.includes('resource') ? 'resource' : 'development');
+          const targetFormatted = formatUgx(item.target_amount);
+          const pledgeText = encodeURIComponent('Hello Bethel SDA Kyanja, I would like to support: ' + (item.title || 'Church Development'));
+
+          const gallery = Array.isArray(item.gallery_urls) && item.gallery_urls.length
+            ? item.gallery_urls
+            : (item.image_url ? [item.image_url] : []);
+          const docUrl = item.file_url || (item.resource_url && item.resource_url.toLowerCase().includes('.pdf') ? item.resource_url : null);
+        %>
+          <article class="dev-showcase-card" data-category="<%= filterKey %>">
+            <div class="dev-carousel" data-carousel-id="dev-carousel-<%= idx %>">
+              <% if (gallery.length > 0) { %>
+                <div class="dev-carousel-track">
+                  <% gallery.forEach(function(url) { %>
+                    <div class="dev-carousel-slide">
+                      <img src="<%= url %>" alt="<%= item.title || 'Development project' %>" loading="lazy" />
+                    </div>
+                  <% }); %>
+                </div>
+                <% if (gallery.length > 1) { %>
+                  <div class="dev-carousel-dots">
+                    <% gallery.forEach(function(_, dIdx) { %>
+                      <button type="button" class="dev-carousel-dot <%= dIdx === 0 ? 'is-active' : '' %>" data-slide="<%= dIdx %>" aria-label="Slide <%= dIdx + 1 %>"></button>
+                    <% }); %>
+                  </div>
+                <% } %>
+              <% } else { %>
+                <div class="dev-card-placeholder" aria-hidden="true"><i class="fa-solid fa-building-columns"></i></div>
+              <% } %>
+            </div>
+
+            <div class="dev-card-body">
+              <div>
+                <span class="dev-badge"><%= catText %></span>
+                <h2><%= item.title || 'Untitled Project' %></h2>
+                <p><%= item.summary || 'Details will be updated by the church development committee.' %></p>
+              </div>
+
+              <% if (targetFormatted) { %>
+                <div class="dev-target">Target Allocation: <%= targetFormatted %></div>
+              <% } %>
+
+              <div class="dev-card-footer">
+                <a class="dev-link-primary" href="/tithe"><i class="fa-solid fa-hand-holding-heart"></i> Contribute</a>
+
+                <% if (docUrl) { %>
+                  <button type="button" class="dev-link-secondary"
+                    onclick="openPdfReader(<%= JSON.stringify(docUrl) %>, <%= JSON.stringify(item.title || 'Document') %>)">
+                    <i class="fa-solid fa-book-open"></i> Read Online
+                  </button>
+                  <a class="dev-link-secondary" href="<%= docUrl %>" download="<%= item.file_name || 'document.pdf' %>">
+                    <i class="fa-solid fa-download"></i> Download
+                  </a>
+                <% } else if (item.resource_url) { %>
+                  <a class="dev-link-secondary" href="<%= item.resource_url %>" target="_blank" rel="noopener">
+                    Details <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                <% } else { %>
+                  <a class="dev-link-secondary" href="https://wa.me/<%= rawWa %>?text=<%= pledgeText %>" target="_blank" rel="noopener">
+                    Pledge
+                  </a>
+                <% } %>
+              </div>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+</main>
+
+<!-- Inline PDF Reader Modal -->
+<div class="dev-pdf-backdrop" id="devPdfModal">
+  <div class="dev-pdf-modal">
+    <div class="dev-pdf-head">
+      <h3 id="devPdfTitle">Document Reader</h3>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a id="devPdfDownload" class="dev-btn-gold" style="padding:6px 14px;font-size:0.8rem;" download>Download</a>
+        <button type="button" class="dev-btn-ghost" style="padding:6px 14px;font-size:0.8rem;" onclick="closePdfReader()">Close</button>
+      </div>
+    </div>
+    <iframe id="devPdfFrame" class="dev-pdf-frame" title="PDF Reader"></iframe>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Category filters
+    const buttons = document.querySelectorAll('.dev-filter-btn');
+    const cards = document.querySelectorAll('#devGrid .dev-showcase-card');
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const filter = btn.getAttribute('data-filter');
+        buttons.forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        cards.forEach(function (card) {
+          const cat = card.getAttribute('data-category');
+          card.style.display = (filter === 'all' || cat === filter) ? '' : 'none';
+        });
+      });
+    });
+
+    // Auto-scrolling multi-image carousels
+    document.querySelectorAll('.dev-carousel').forEach(function (carousel) {
+      const track = carousel.querySelector('.dev-carousel-track');
+      const slides = carousel.querySelectorAll('.dev-carousel-slide');
+      const dots = carousel.querySelectorAll('.dev-carousel-dot');
+      if (!track || slides.length <= 1) return;
+
+      let index = 0;
+      const goTo = function (i) {
+        index = (i + slides.length) % slides.length;
+        track.style.transform = 'translateX(-' + (index * 100) + '%)';
+        dots.forEach(function (d, idx) { d.classList.toggle('is-active', idx === index); });
+      };
+
+      dots.forEach(function (dot) {
+        dot.addEventListener('click', function () {
+          goTo(Number(dot.getAttribute('data-slide') || 0));
+        });
+      });
+
+      setInterval(function () {
+        goTo(index + 1);
+      }, 3600);
+    });
+
+    // PDF Reader
+    const pdfModal = document.getElementById('devPdfModal');
+    const pdfFrame = document.getElementById('devPdfFrame');
+    const pdfTitle = document.getElementById('devPdfTitle');
+    const pdfDownload = document.getElementById('devPdfDownload');
+
+    window.openPdfReader = function (url, title) {
+      pdfTitle.textContent = title || 'Document Reader';
+      pdfFrame.src = url;
+      pdfDownload.href = url;
+      pdfModal.classList.add('is-open');
+    };
+    window.closePdfReader = function () {
+      pdfModal.classList.remove('is-open');
+      pdfFrame.src = '';
+    };
+  })();
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,41 +1,298 @@
 <%- include('../partials/header') %>
 
-<main class="container" style="text-align: center;">
-  <div class="section-header">
-    <h2>Contact Bethel SDA Church Kyanja</h2>
-    <p style="color: var(--muted);">Reach out for prayer requests, pastoral visits, or general inquiries.</p>
-  </div>
+<%
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _schedule = (typeof schedule !== 'undefined' && Array.isArray(schedule) && schedule.length)
+    ? schedule
+    : [
+        { program_title: 'Sabbath School & Lesson Study', schedule_day: 'Sabbath', time_slot: '08:30 – 10:45' },
+        { program_title: 'Divine Worship Service', schedule_day: 'Sabbath', time_slot: '11:00 – 13:00' },
+        { program_title: 'Adventist Youth (AY) & Bible Study', schedule_day: 'Sabbath', time_slot: '15:00 – 17:00' },
+        { program_title: 'Tuesday Fellowship', schedule_day: 'Tuesday', time_slot: '18:30 – 20:30' },
+        { program_title: 'Friday Vespers', schedule_day: 'Friday', time_slot: '18:30 – 19:30' }
+      ];
+  const rawWa = String(_settings.pastor_whatsapp || '256785138248').replace(/[^0-9]/g, '') || '256785138248';
+  const displayWa = _settings.pastor_whatsapp || '+256785138248';
+  const _sent = Boolean(typeof sent !== 'undefined' && sent);
+%>
 
-  <% if (typeof sent !== 'undefined' && sent) { %>
-    <div class="card" style="max-width: 600px; margin: 0 auto 20px; border-color: #2e7d32;">
-      <p style="color: #2e7d32; font-weight: 700;">Thank you! Your message has been sent.</p>
+<style>
+  :root {
+    --cnt-navy: #071a31;
+    --cnt-navy-2: #0d2742;
+    --cnt-gold: #d9ad55;
+    --cnt-gold-bright: #efc66e;
+    --cnt-gold-deep: #a9822f;
+    --cnt-cream: #fbf8f1;
+    --cnt-surface: #ffffff;
+    --cnt-ink: #0f233c;
+    --cnt-muted: #556273;
+    --cnt-border: rgba(217, 173, 85, 0.28);
+    --cnt-display: 'Playfair Display', Georgia, serif;
+    --cnt-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  .cnt-page {
+    font-family: var(--cnt-body);
+    color: var(--cnt-ink);
+    background: var(--cnt-cream);
+    min-height: 60vh;
+  }
+
+  .cnt-hero {
+    background:
+      radial-gradient(circle at 86% 20%, rgba(239, 198, 110, 0.18), transparent 44%),
+      linear-gradient(135deg, var(--cnt-navy) 0%, var(--cnt-navy-2) 100%);
+    color: #ffffff;
+    padding: 66px 28px 56px;
+    border-bottom: 3px solid var(--cnt-gold);
+  }
+  .cnt-hero-inner {
+    max-width: 1184px;
+    margin: 0 auto;
+  }
+  .cnt-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cnt-gold-bright);
+    margin-bottom: 12px;
+  }
+  .cnt-hero h1 {
+    font-family: var(--cnt-display);
+    font-size: clamp(2.1rem, 4vw, 3.1rem);
+    margin: 0 0 12px;
+    color: #ffffff;
+  }
+  .cnt-hero p {
+    margin: 0;
+    max-width: 640px;
+    color: rgba(255, 255, 255, 0.86);
+    line-height: 1.7;
+  }
+
+  .cnt-container {
+    max-width: 1184px;
+    margin: 0 auto;
+    padding: 48px 28px 68px;
+    display: grid;
+    grid-template-columns: 0.95fr 1.25fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .cnt-card {
+    background: var(--cnt-surface);
+    border: 1px solid #e7e0d0;
+    border-top: 3px solid var(--cnt-gold);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 10px 28px rgba(7, 26, 49, 0.06);
+  }
+  .cnt-card h2 {
+    font-family: var(--cnt-display);
+    font-size: 1.45rem;
+    color: var(--cnt-navy);
+    margin: 0 0 18px;
+  }
+
+  .cnt-info-list {
+    list-style: none;
+    margin: 0 0 24px;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+    font-size: 0.93rem;
+  }
+  .cnt-info-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .cnt-info-list i {
+    color: var(--cnt-gold-deep);
+    margin-top: 3px;
+    width: 16px;
+    text-align: center;
+  }
+
+  .cnt-wa-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: var(--cnt-navy);
+    color: var(--cnt-gold-bright);
+    font-weight: 700;
+    font-size: 0.86rem;
+    text-decoration: none;
+    margin-bottom: 24px;
+  }
+
+  .cnt-sched-title {
+    font-family: var(--cnt-display);
+    font-size: 1.15rem;
+    color: var(--cnt-navy);
+    margin: 0 0 12px;
+  }
+  .cnt-sched-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+    font-size: 0.88rem;
+    color: var(--cnt-muted);
+  }
+  .cnt-sched-list strong {
+    color: var(--cnt-navy);
+  }
+
+  .cnt-alert {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(22, 163, 74, 0.12);
+    border: 1px solid rgba(22, 163, 74, 0.35);
+    color: #14532d;
+    font-weight: 700;
+    margin-bottom: 18px;
+  }
+
+  .cnt-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .cnt-field label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--cnt-navy);
+  }
+  .cnt-field input,
+  .cnt-field textarea {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid #d8d0be;
+    background: #ffffff;
+    color: var(--cnt-ink);
+    font-family: var(--cnt-body);
+    font-size: 0.93rem;
+  }
+  .cnt-field input:focus,
+  .cnt-field textarea:focus {
+    outline: none;
+    border-color: var(--cnt-gold);
+    box-shadow: 0 0 0 3px rgba(217, 173, 85, 0.2);
+  }
+
+  .cnt-submit {
+    width: 100%;
+    padding: 14px 20px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--cnt-gold) 0%, var(--cnt-gold-bright) 100%);
+    color: var(--cnt-navy);
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  html[data-theme="dark"] .cnt-page { background: #071526; color: #e8ecf1; }
+  html[data-theme="dark"] .cnt-card { background: #13243a; border-color: #263b54; }
+  html[data-theme="dark"] .cnt-card h2,
+  html[data-theme="dark"] .cnt-sched-title,
+  html[data-theme="dark"] .cnt-field label,
+  html[data-theme="dark"] .cnt-sched-list strong { color: #f5f1e8; }
+  html[data-theme="dark"] .cnt-sched-list { color: #b7c3d1; }
+  html[data-theme="dark"] .cnt-field input,
+  html[data-theme="dark"] .cnt-field textarea {
+    background: #0c1b2e;
+    border-color: #263b54;
+    color: #f5f1e8;
+  }
+
+  @media (max-width: 900px) {
+    .cnt-container { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .cnt-hero { padding: 52px 18px 44px; }
+    .cnt-container { padding: 38px 18px 54px; }
+  }
+</style>
+
+<main id="main-content" class="cnt-page">
+  <section class="cnt-hero">
+    <div class="cnt-hero-inner">
+      <div class="cnt-eyebrow"><i class="fa-regular fa-envelope"></i> Contact Bethel</div>
+      <h1>Connect With Our Pastoral &amp; Care Team</h1>
+      <p>
+        Have a prayer request, planning a Sabbath visit, or need assistance from our elders or deaconry? Send a message below.
+      </p>
     </div>
-  <% } %>
+  </section>
 
-  <div class="centered-row" style="align-items: stretch;">
-    <div class="simple-card" style="text-align: left;">
-      <h3>Direct Contact</h3>
-      <p style="margin: 10px 0;"><strong>Location:</strong> Kyanja, Kampala, Uganda</p>
-      <p style="margin: 10px 0;"><strong>WhatsApp:</strong> <a target="_blank" href="https://wa.me/<%= ((settings && settings.pastor_whatsapp) || '256700000000').replace(/[^0-9]/g, '') %>">+<%= (settings && settings.pastor_whatsapp) || '256700000000' %></a></p>
-      <hr style="margin: 14px 0; border: 0; border-top: 1px solid var(--border);" />
-      <h4>Service Times</h4>
-      <% (schedule || []).forEach(s => { %>
-        <p style="font-size: 0.9rem; color: var(--muted); margin: 4px 0;"><strong><%= s.program_title %>:</strong> <%= s.schedule_day %> • <%= s.time_slot %></p>
-      <% }) %>
-    </div>
+  <section class="cnt-container">
+    <aside class="cnt-card">
+      <h2>Church Info &amp; Hours</h2>
+      <ul class="cnt-info-list">
+        <li><i class="fa-solid fa-location-dot"></i><span>Kisaasi–Kyanja Road, near Kyanja SDA, Kampala, Uganda</span></li>
+        <li><i class="fa-brands fa-whatsapp"></i><span>WhatsApp: <strong><%= displayWa %></strong></span></li>
+      </ul>
 
-    <div class="simple-card" style="text-align: left; width: 420px; max-width: 100%;">
-      <h3>Send a Message</h3>
-      <form action="/contact" method="POST" style="margin-top: 10px;">
-        <div class="form-group"><label>Full Name *</label><input type="text" name="full_name" required /></div>
-        <div class="form-group"><label>Email</label><input type="email" name="email" /></div>
-        <div class="form-group"><label>Phone</label><input type="text" name="phone" /></div>
-        <div class="form-group"><label>Subject</label><input type="text" name="subject" /></div>
-        <div class="form-group"><label>Message *</label><textarea name="message" rows="4" required></textarea></div>
-        <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Send Message</button>
+      <a class="cnt-wa-btn" href="https://wa.me/<%= rawWa %>" target="_blank" rel="noopener">
+        <i class="fab fa-whatsapp"></i> Chat on WhatsApp
+      </a>
+
+      <h3 class="cnt-sched-title">Service Times</h3>
+      <ul class="cnt-sched-list">
+        <% _schedule.forEach(function(row) { %>
+          <li>
+            <span><strong><%= row.program_title %>:</strong> <%= row.schedule_day %> &bull; <%= row.time_slot %></span>
+          </li>
+        <% }); %>
+      </ul>
+    </aside>
+
+    <div class="cnt-card">
+      <h2>Send a Message</h2>
+
+      <% if (_sent) { %>
+        <div class="cnt-alert" role="status">
+          Thank you. Your message has been sent to Bethel SDA Church Kyanja.
+        </div>
+      <% } %>
+
+      <form method="POST" action="/contact">
+        <div class="cnt-field">
+          <label for="full_name">Full Name *</label>
+          <input id="full_name" name="full_name" type="text" required />
+        </div>
+        <div class="cnt-field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" />
+        </div>
+        <div class="cnt-field">
+          <label for="phone">Phone</label>
+          <input id="phone" name="phone" type="tel" />
+        </div>
+        <div class="cnt-field">
+          <label for="subject">Subject</label>
+          <input id="subject" name="subject" type="text" />
+        </div>
+        <div class="cnt-field">
+          <label for="message">Message *</label>
+          <textarea id="message" name="message" rows="5" required></textarea>
+        </div>
+        <button type="submit" class="cnt-submit">Send Message</button>
       </form>
     </div>
-  </div>
+  </section>
 </main>
 
 <%- include('../partials/footer') %>

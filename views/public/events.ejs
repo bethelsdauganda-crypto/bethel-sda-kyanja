@@ -1,0 +1,408 @@
+<%- include('../partials/header') %>
+
+<%
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _flyers = (typeof flyers !== 'undefined' && Array.isArray(flyers)) ? flyers : [];
+  const _schedule = (typeof schedule !== 'undefined' && Array.isArray(schedule)) ? schedule : [];
+  const rawWa = String(_settings.pastor_whatsapp || '256700000000').replace(/[^0-9]/g, '') || '256700000000';
+
+  const formatDate = function(iso) {
+    if (!iso) return 'Upcoming Sabbath';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  };
+%>
+
+<style>
+  :root {
+    --evt-navy: #071a31;
+    --evt-navy-2: #0d2742;
+    --evt-gold: #d9ad55;
+    --evt-gold-bright: #efc66e;
+    --evt-gold-deep: #a9822f;
+    --evt-cream: #fbf8f1;
+    --evt-surface: #ffffff;
+    --evt-ink: #0f233c;
+    --evt-muted: #556273;
+    --evt-border: rgba(217, 173, 85, 0.28);
+    --evt-display: 'Playfair Display', Georgia, serif;
+    --evt-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  .evt-page {
+    font-family: var(--evt-body);
+    color: var(--evt-ink);
+    background: var(--evt-cream);
+    min-height: 60vh;
+  }
+
+  .evt-hero {
+    background:
+      radial-gradient(circle at 86% 22%, rgba(239, 198, 110, 0.18), transparent 44%),
+      linear-gradient(135deg, var(--evt-navy) 0%, var(--evt-navy-2) 100%);
+    color: #ffffff;
+    padding: 72px 28px 64px;
+    border-bottom: 3px solid var(--evt-gold);
+  }
+  .evt-hero-inner {
+    max-width: 1184px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .evt-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--evt-gold-bright);
+    margin-bottom: 14px;
+  }
+  .evt-hero h1 {
+    font-family: var(--evt-display);
+    font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+    line-height: 1.12;
+    margin: 0 0 16px;
+    color: #ffffff;
+  }
+  .evt-hero p {
+    margin: 0 0 26px;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 1rem;
+    line-height: 1.75;
+    max-width: 620px;
+  }
+  .evt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .evt-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--evt-gold) 0%, var(--evt-gold-bright) 100%);
+    color: var(--evt-navy);
+    font-weight: 800;
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+  .evt-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(239, 198, 110, 0.55);
+    color: var(--evt-gold-bright);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .evt-summary {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--evt-border);
+    border-radius: 16px;
+    padding: 24px;
+    display: grid;
+    gap: 14px;
+  }
+  .evt-summary h2 {
+    font-family: var(--evt-display);
+    font-size: 1.2rem;
+    color: var(--evt-gold-bright);
+    margin: 0 0 4px;
+  }
+  .evt-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(239, 198, 110, 0.18);
+    font-size: 0.9rem;
+  }
+  .evt-summary-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .evt-summary-row span { color: rgba(255, 255, 255, 0.8); }
+  .evt-summary-row strong { color: var(--evt-gold-bright); font-family: var(--evt-display); }
+
+  .evt-container {
+    max-width: 1184px;
+    margin: 0 auto;
+    padding: 56px 28px 68px;
+  }
+  .evt-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+  .evt-search {
+    flex: 1 1 300px;
+    max-width: 380px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--evt-border);
+    background: var(--evt-surface);
+    color: var(--evt-ink);
+    font-family: var(--evt-body);
+    font-size: 0.9rem;
+  }
+
+  .evt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .evt-card {
+    background: var(--evt-surface);
+    border: 1px solid #e7e0d0;
+    border-top: 3px solid var(--evt-gold);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 28px rgba(7, 26, 49, 0.06);
+  }
+  .evt-card-media {
+    aspect-ratio: 16 / 10;
+    background: var(--evt-navy);
+    overflow: hidden;
+  }
+  .evt-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .evt-card-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--evt-gold-bright);
+    font-size: 2rem;
+  }
+  .evt-card-body {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .evt-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--evt-gold-deep);
+    margin-bottom: 8px;
+  }
+  .evt-card h2 {
+    font-family: var(--evt-display);
+    font-size: 1.24rem;
+    color: var(--evt-navy);
+    margin: 0 0 10px;
+  }
+  .evt-card p {
+    margin: 0 0 18px;
+    color: var(--evt-muted);
+    font-size: 0.92rem;
+    line-height: 1.7;
+    flex: 1;
+  }
+  .evt-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: var(--evt-navy);
+    color: var(--evt-gold-bright);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    align-self: flex-start;
+  }
+
+  .evt-schedule-section {
+    margin-top: 56px;
+  }
+  .evt-schedule-section h2 {
+    font-family: var(--evt-display);
+    font-size: 1.75rem;
+    color: var(--evt-navy);
+    margin: 0 0 18px;
+  }
+  .evt-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--evt-surface);
+    border: 1px solid #e7e0d0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .evt-table th,
+  .evt-table td {
+    padding: 14px 18px;
+    text-align: left;
+    border-bottom: 1px solid #efe9dc;
+    font-size: 0.92rem;
+  }
+  .evt-table th {
+    background: var(--evt-navy);
+    color: var(--evt-gold-bright);
+  }
+  .evt-table tr:last-child td { border-bottom: 0; }
+
+  .evt-empty {
+    background: var(--evt-surface);
+    border: 1px dashed var(--evt-border);
+    border-radius: 16px;
+    padding: 44px 24px;
+    text-align: center;
+  }
+
+  html[data-theme="dark"] .evt-page { background: #071526; color: #e8ecf1; }
+  html[data-theme="dark"] .evt-search,
+  html[data-theme="dark"] .evt-card,
+  html[data-theme="dark"] .evt-table,
+  html[data-theme="dark"] .evt-empty { background: #13243a; border-color: #263b54; }
+  html[data-theme="dark"] .evt-card h2,
+  html[data-theme="dark"] .evt-schedule-section h2 { color: #f5f1e8; }
+  html[data-theme="dark"] .evt-card p,
+  html[data-theme="dark"] .evt-table td { color: #b7c3d1; }
+  html[data-theme="dark"] .evt-table td { border-bottom-color: #22354c; }
+
+  @media (max-width: 980px) {
+    .evt-hero-inner, .evt-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 680px) {
+    .evt-hero { padding: 52px 18px 46px; }
+    .evt-container { padding: 42px 18px 56px; }
+    .evt-hero-inner, .evt-grid { grid-template-columns: 1fr; }
+    .evt-table { display: block; overflow-x: auto; }
+  }
+</style>
+
+<main id="main-content" class="evt-page">
+  <section class="evt-hero">
+    <div class="evt-hero-inner">
+      <div>
+        <div class="evt-eyebrow"><i class="fa-regular fa-calendar-check"></i> Events &amp; Gatherings</div>
+        <h1>Upcoming Sabbaths, Crusades &amp; Fellowship</h1>
+        <p>
+          Stay up to date with active event flyers and weekly worship programmes at Bethel SDA Church Kyanja.
+        </p>
+        <div class="evt-actions">
+          <a class="evt-btn-gold" href="/contact">Plan Your Visit</a>
+          <a class="evt-btn-ghost" href="/media">Sermons &amp; Media</a>
+        </div>
+      </div>
+      <aside class="evt-summary">
+        <h2>Events Desk</h2>
+        <div class="evt-summary-row"><span>Active Flyers</span><strong><%= _flyers.length %></strong></div>
+        <div class="evt-summary-row"><span>Weekly Slots</span><strong><%= _schedule.length %></strong></div>
+        <div class="evt-summary-row"><span>Location</span><strong>Kyanja, Kampala</strong></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="evt-container">
+    <div class="evt-toolbar">
+      <input type="search" id="evtSearch" class="evt-search" placeholder="Search upcoming events..." aria-label="Search upcoming events" />
+      <a class="evt-btn-ghost" style="color: var(--evt-navy); border-color: var(--evt-border);" href="https://wa.me/<%= rawWa %>" target="_blank" rel="noopener">
+        <i class="fab fa-whatsapp"></i> Confirm Event Details
+      </a>
+    </div>
+
+    <% if (_flyers.length === 0) { %>
+      <div class="evt-empty">
+        <h2>No Active Event Flyers Right Now</h2>
+        <p>Publish active flyers in the admin dashboard to feature them here.</p>
+      </div>
+    <% } else { %>
+      <div class="evt-grid" id="evtGrid">
+        <% _flyers.forEach(function(flyer) {
+          const searchBlob = ((flyer.title || '') + ' ' + (flyer.description || '') + ' ' + (flyer.event_date || '')).toLowerCase();
+          const waMsg = encodeURIComponent('Hello Bethel SDA Kyanja, please share details for: ' + (flyer.title || 'Upcoming Event'));
+        %>
+          <article class="evt-card" data-search="<%= searchBlob %>">
+            <div class="evt-card-media">
+              <% if (flyer.image_url) { %>
+                <img src="<%= flyer.image_url %>" alt="<%= flyer.title || 'Church event flyer' %>" loading="lazy" />
+              <% } else { %>
+                <div class="evt-card-placeholder"><i class="fa-regular fa-calendar"></i></div>
+              <% } %>
+            </div>
+            <div class="evt-card-body">
+              <span class="evt-date"><i class="fa-regular fa-clock"></i> <%= formatDate(flyer.event_date) %></span>
+              <h2><%= flyer.title || 'Church Programme' %></h2>
+              <p><%= flyer.description || 'Join the congregation in Kyanja for fellowship and worship.' %></p>
+              <a class="evt-card-link" href="https://wa.me/<%= rawWa %>?text=<%= waMsg %>" target="_blank" rel="noopener">
+                <i class="fab fa-whatsapp"></i> RSVP / Ask
+              </a>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+
+    <% if (_schedule.length > 0) { %>
+      <section class="evt-schedule-section">
+        <h2>Regular Fellowship Schedule</h2>
+        <table class="evt-table">
+          <thead>
+            <tr>
+              <th>Programme</th>
+              <th>Day</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% _schedule.forEach(function(row) { %>
+              <tr>
+                <td><strong><%= row.program_title %></strong></td>
+                <td><%= row.schedule_day %></td>
+                <td><%= row.time_slot %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </section>
+    <% } %>
+  </section>
+</main>
+
+<script>
+  (function () {
+    const input = document.getElementById('evtSearch');
+    const cards = Array.from(document.querySelectorAll('#evtGrid .evt-card'));
+    if (!input || !cards.length) return;
+    input.addEventListener('input', function () {
+      const q = String(input.value || '').trim().toLowerCase();
+      cards.forEach(function (card) {
+        const blob = card.getAttribute('data-search') || '';
+        card.style.display = (!q || blob.includes(q)) ? '' : 'none';
+      });
+    });
+  })();
+</script>
+
+<%- include('../partials/footer') %>

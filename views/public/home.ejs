@@ -1,220 +1,817 @@
 <%- include('../partials/header') %>
-
 <%
-  const defaultSlides = [
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _slides = (typeof slides !== 'undefined' && Array.isArray(slides) && slides.length) ? slides : [
     {
-      image_url: 'https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=1600&q=80',
-      headline: 'Welcome Home to Bethel SDA Church Kyanja',
-      subtitle: 'A Christ-centered family worshiping, growing, and serving together every Sabbath in Kampala.',
-      cta_text: 'Plan a Visit',
-      cta_link: '/register'
+      image_url: 'https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=2000&q=85',
+      headline: 'A place to belong. A faith to grow.',
+      subtitle: 'Welcome to Bethel Seventh-day Adventist Church, Kyanja. Come worship, discover hope and grow with a loving church family.',
+      cta_text: 'Plan your visit',
+      cta_link: '/contact'
     },
     {
-      image_url: 'https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=1600&q=80',
+      image_url: 'https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=2000&q=85',
       headline: 'Rooted in the Word, United in Love',
       subtitle: 'Join our Sabbath School, Divine Service, and mid-week fellowship programs.',
       cta_text: 'Watch Sermons',
       cta_link: '/media'
     }
   ];
-  const heroList = (slides && slides.length > 0) ? slides : defaultSlides;
+
+  const _scheduleRaw = (typeof schedule !== 'undefined' && Array.isArray(schedule)) ? schedule : [];
+  const _seenPrograms = new Set();
+  const _schedule = _scheduleRaw.filter(item => {
+    const key = (item && item.program_title ? item.program_title : '').trim().toLowerCase();
+    if (!key || _seenPrograms.has(key)) return false;
+    _seenPrograms.add(key);
+    return true;
+  });
+
+  const _elderOnDuty = (typeof elderOnDuty !== 'undefined' && Array.isArray(elderOnDuty)) ? elderOnDuty : [];
+  const _onDuty = (typeof onDuty !== 'undefined' && Array.isArray(onDuty)) ? onDuty : [];
+  const isHead = (p) => p && p.deaconry_role && p.deaconry_role.toLowerCase().includes('head');
+  const _topLeaders = [
+    ..._elderOnDuty.map(p => ({ ...p, _label: 'Elder On Duty' })),
+    ..._onDuty.filter(isHead).map(p => ({ ...p, _label: p.deaconry_role }))
+  ];
+  const _regularDeacons = _onDuty.filter(p => !isHead(p));
+
+  const _flyers = (typeof flyers !== 'undefined' && Array.isArray(flyers)) ? flyers.slice(0, 3) : [];
+  const _featured = (typeof featuredList !== 'undefined' && Array.isArray(featuredList)) ? featuredList.slice(0, 3) : [];
+  const _ministries = (typeof navMinistries !== 'undefined' && Array.isArray(navMinistries)) ? navMinistries.slice(0, 6) : [];
+
+  const pastorName = _settings.pastor_name || 'Senior Pastor';
+  const pastorTitle = _settings.pastor_title || 'Senior Pastor, Bethel SDA Church Kyanja';
+  const pastorMessage = _settings.pastor_message || 'Welcome to Bethel SDA Church Kyanja! We are a family of believers longing for the soon return of Jesus Christ. Come worship, grow, and serve with us every Sabbath.';
+  const pastorPhoto = _settings.pastor_photo_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(pastorName) + '&background=091b32&color=efc66e&size=400');
 %>
 
-<!-- 1. FULL-WIDTH SHUFFLING HERO BANNER -->
-<section class="hero-slider">
-  <% heroList.forEach((s, i) => { %>
-    <div class="hero-slide <%= i === 0 ? 'active' : '' %>" style="background-image: url('<%= s.image_url %>');">
-      <div class="hero-overlay"></div>
-      <div class="hero-content">
-        <div class="hero-eyebrow">Bethel Seventh-day Adventist Church • Kyanja</div>
-        <h1><%= s.headline %></h1>
-        <p><%= s.subtitle %></p>
-        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;">
-          <a href="<%= s.cta_link || '/register' %>" class="btn btn-gold btn-dance"><%= s.cta_text || 'Plan a Visit' %></a>
-          <a href="/tithe" class="btn btn-outline btn-dance-delay">Give Online</a>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     TYPOGRAPHY UPGRADE — Playfair Display headings + Inter body
+     Colors remain the same navy/gold/cream tokens.
+     ============================================================ */
+  .home-hero h1,
+  .pastor-card h2,
+  .about-copy h2,
+  .sermon-intro h2,
+  .connect-copy h2,
+  .section-heading h2,
+  .welcome-copy h2 {
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif !important;
+    letter-spacing: -0.01em;
+  }
+  .home-hero h1 { font-weight: 700; line-height: 1.08; }
+  .section-heading h2, .about-copy h2, .sermon-intro h2, .connect-copy h2 {
+    font-weight: 700; line-height: 1.18;
+  }
+  .section-heading h2 em, .about-copy h2 em, .sermon-intro h2 em, .welcome-copy h2 em {
+    font-style: italic;
+    color: var(--gold-deep);
+  }
+
+  body, .hero-description, .hero-kicker, .text-link, .btn,
+  .time-card strong, .time-card span, .pastor-quote, .mini-leader-info h3,
+  .worship-card h3, .service-detail h3, .ministry-card h3, .event-content h3,
+  .sermon-item h3, .quick-link-card strong, .quick-link-card small {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  /* ============================================================
+     HERO — animated gradient overlay + glowing CTA buttons
+     ============================================================ */
+  .hero-actions .btn-glass {
+    background: rgba(6, 21, 43, 0.36);
+    border-color: rgba(255, 255, 255, 0.65);
+  }
+  .hero-actions .btn-glass:hover {
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+    background: rgba(217, 173, 85, 0.14);
+  }
+
+  /* Glow + lift for ALL primary/gold buttons on this page */
+  .btn-gold,
+  .btn-navy,
+  .btn-outline-dark {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s cubic-bezier(.2,.8,.2,1),
+                box-shadow 0.35s ease,
+                background 0.3s ease,
+                color 0.3s ease;
+  }
+  .btn-gold::after,
+  .btn-navy::after,
+  .btn-outline-dark::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.75s ease;
+    pointer-events: none;
+  }
+  .btn-gold:hover::after,
+  .btn-navy:hover::after,
+  .btn-outline-dark:hover::after {
+    transform: translateX(120%);
+  }
+  .btn-gold:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(217, 173, 85, 0.45), 0 0 0 3px rgba(217, 173, 85, 0.18);
+  }
+  .btn-navy:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(6, 20, 38, 0.35);
+  }
+  .btn-outline-dark:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(6, 20, 38, 0.18);
+  }
+  .btn-gold:active,
+  .btn-navy:active,
+  .btn-outline-dark:active {
+    transform: translateY(0) scale(0.97);
+  }
+
+  /* Pulsing ring on the hero primary button */
+  @keyframes heroPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217, 173, 85, 0.55); }
+    50%      { box-shadow: 0 0 0 10px rgba(217, 173, 85, 0); }
+  }
+  .home-slide.active .btn-gold {
+    animation: heroPulse 2.6s ease-out infinite;
+  }
+
+  /* ============================================================
+     SERVICE TIMES STRIP
+     ============================================================ */
+  .times-strip {
+    background: var(--navy-900);
+    border-bottom: 1px solid rgba(217, 173, 85, 0.25);
+    padding: 22px 28px;
+  }
+  .times-grid {
+    max-width: 1184px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+  }
+  .time-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(217, 173, 85, 0.28);
+    border-top: 3px solid var(--gold);
+    border-radius: 10px;
+    padding: 15px 16px;
+    text-align: center;
+    transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  }
+  .time-card:hover {
+    transform: translateY(-4px);
+    background: rgba(217, 173, 85, 0.10);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  }
+  .time-card strong {
+    display: block;
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .time-card span {
+    display: block;
+    color: var(--gold-bright);
+    font-size: 11px;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  /* ============================================================
+     UPCOMING EVENTS SCROLLER (new)
+     ============================================================ */
+  .events-ticker {
+    background: linear-gradient(90deg, var(--navy-900) 0%, #0d2742 50%, var(--navy-900) 100%);
+    border-top: 1px solid rgba(217, 173, 85, 0.25);
+    border-bottom: 1px solid rgba(217, 173, 85, 0.25);
+    overflow: hidden;
+    position: relative;
+    padding: 14px 0;
+  }
+  .events-ticker::before,
+  .events-ticker::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 80px;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .events-ticker::before {
+    left: 0;
+    background: linear-gradient(90deg, var(--navy-900) 0%, transparent 100%);
+  }
+  .events-ticker::after {
+    right: 0;
+    background: linear-gradient(270deg, var(--navy-900) 0%, transparent 100%);
+  }
+  .ticker-track {
+    display: flex;
+    align-items: center;
+    gap: 42px;
+    white-space: nowrap;
+    animation: tickerScroll 38s linear infinite;
+    will-change: transform;
+  }
+  .events-ticker:hover .ticker-track { animation-play-state: paused; }
+
+  @keyframes tickerScroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #f5f1e8;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .ticker-item i {
+    color: var(--gold-bright);
+    font-size: 13px;
+  }
+  .ticker-item .ticker-date {
+    color: var(--gold-bright);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 3px 9px;
+    border: 1px solid rgba(217, 173, 85, 0.4);
+    border-radius: 999px;
+    background: rgba(217, 173, 85, 0.08);
+  }
+  .ticker-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    margin-right: 18px;
+    background: var(--gold);
+    color: var(--navy-900);
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .ticker-badge::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--navy-900);
+    animation: badgeBlink 1.4s ease-in-out infinite;
+  }
+  @keyframes badgeBlink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.35; transform: scale(0.7); }
+  }
+
+  /* Spinning news badge on the events section */
+  .spin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(217, 173, 85, 0.15);
+    color: var(--gold-deep);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-left: 10px;
+  }
+  .spin-badge i {
+    animation: spinBadge 3.2s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spinBadge {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ============================================================
+     PASTOR CARD
+     ============================================================ */
+  .pastor-band {
+    background: var(--cream);
+    border-top: 1px solid #eee8dc;
+    border-bottom: 1px solid #eee8dc;
+    padding: 78px 0;
+  }
+  .pastor-card {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 36px;
+    align-items: center;
+    background: var(--white);
+    border: 1px solid #e6dfd1;
+    border-left: 6px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 34px;
+    box-shadow: var(--shadow);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .pastor-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px rgba(6, 20, 38, 0.12);
+  }
+  .pastor-photo {
+    width: 220px;
+    height: 220px;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 3px solid var(--gold);
+    margin: 0 auto;
+    transition: transform 0.35s ease, box-shadow 0.35s ease;
+  }
+  .pastor-card:hover .pastor-photo {
+    transform: scale(1.03);
+    box-shadow: 0 12px 30px rgba(217, 173, 85, 0.35);
+  }
+  .pastor-card h2 {
+    font: 700 clamp(28px, 3.3vw, 40px)/1.18 var(--display);
+    color: var(--navy-900);
+    margin: 0 0 14px;
+  }
+  .pastor-quote {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.85;
+    margin: 0 0 18px;
+  }
+  .pastor-sig strong {
+    display: block;
+    color: var(--navy-900);
+    font-size: 15px;
+  }
+  .pastor-sig span {
+    color: var(--gold-deep);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* ============================================================
+     ON DUTY CARDS
+     ============================================================ */
+  .duty-section {
+    padding: 86px 0;
+  }
+  .people-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+  .mini-leader-card {
+    background: var(--white);
+    border: 1px solid #e7e1d4;
+    border-top: 4px solid var(--gold);
+    border-radius: 14px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 10px 26px rgba(6, 20, 38, 0.06);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .mini-leader-card:hover {
+    transform: translateY(-6px) scale(1.01);
+    box-shadow: 0 18px 36px rgba(6, 20, 38, 0.14);
+    border-top-color: var(--gold-bright);
+  }
+  .mini-leader-photo {
+    width: 98px;
+    height: 98px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--gold);
+    margin: 0 auto 12px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .mini-leader-card:hover .mini-leader-photo {
+    transform: scale(1.06);
+    box-shadow: 0 8px 20px rgba(217, 173, 85, 0.35);
+  }
+  .mini-leader-info h3 {
+    font: 700 18px var(--display);
+    color: var(--navy-900);
+    margin: 0 0 6px;
+  }
+  .duty-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(217, 173, 85, 0.16);
+    color: var(--gold-deep);
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .card-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 13px;
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
+  }
+  .icon-btn:hover {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  .icon-call { background: var(--navy-900); }
+  .icon-wa { background: #16a34a; }
+
+  /* ============================================================
+     VIDEO FRAME
+     ============================================================ */
+  .video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #061426;
+    margin-bottom: 14px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .video-frame:hover {
+    transform: scale(1.02);
+    box-shadow: 0 12px 30px rgba(6, 20, 38, 0.35);
+  }
+  .video-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  /* ============================================================
+     DARK THEME SUPPORT
+     ============================================================ */
+  html[data-theme="dark"] .pastor-band {
+    background: #0d1d31;
+    border-color: #243950;
+  }
+  html[data-theme="dark"] .pastor-card,
+  html[data-theme="dark"] .mini-leader-card {
+    background: #13243a;
+    border-color: #263b54;
+  }
+  html[data-theme="dark"] .pastor-card h2,
+  html[data-theme="dark"] .pastor-sig strong,
+  html[data-theme="dark"] .mini-leader-info h3 {
+    color: #f5f1e8;
+  }
+  html[data-theme="dark"] .pastor-quote {
+    color: #aeb9c8;
+  }
+  html[data-theme="dark"] .section-heading h2 em,
+  html[data-theme="dark"] .about-copy h2 em,
+  html[data-theme="dark"] .sermon-intro h2 em,
+  html[data-theme="dark"] .welcome-copy h2 em {
+    color: var(--gold-bright);
+  }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 820px) {
+    .pastor-card {
+      grid-template-columns: 1fr;
+      text-align: center;
+      padding: 26px 20px;
+    }
+    .pastor-photo { width: 170px; height: 170px; }
+    .ticker-track { animation-duration: 28s; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track,
+    .ticker-badge::before,
+    .spin-badge i,
+    .home-slide.active .btn-gold {
+      animation: none !important;
+    }
+  }
+</style>
+
+<main id="main-content">
+  <!-- 1. HERO SLIDER -->
+  <section class="home-hero" aria-label="Welcome to Bethel">
+    <div class="hero-slides">
+      <% _slides.forEach(function(s, i) { %>
+        <article class="home-slide <%= i === 0 ? 'active' : '' %>" style="background-image:url('<%= s.image_url %>')">
+          <div class="home-hero-shade"></div>
+          <div class="home-hero-inner">
+            <span class="eyebrow-pill"><i class="fa-solid fa-cross"></i> Bethel SDA Church · Kyanja</span>
+            <p class="hero-kicker">Welcome home</p>
+            <h1><%= s.headline %></h1>
+            <p class="hero-description"><%= s.subtitle %></p>
+            <div class="hero-actions">
+              <a class="btn btn-gold" href="<%= s.cta_link || '/contact' %>"><%= s.cta_text || 'Plan your visit' %> <i class="fa-solid fa-arrow-right"></i></a>
+              <a class="btn btn-glass" href="/tithe"><i class="fa-solid fa-hand-holding-heart"></i> Give online</a>
+              <a class="btn btn-glass" href="/media"><i class="fa-brands fa-youtube"></i> Watch online</a>
+            </div>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+    <% if (_slides.length > 1) { %>
+      <div class="hero-controls">
+        <button type="button" class="hero-arrow" id="heroPrev" aria-label="Previous slide"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="hero-dots">
+          <% _slides.forEach(function(s, i) { %>
+            <button type="button" class="hero-dot <%= i === 0 ? 'active' : '' %>" data-slide="<%= i %>" aria-label="Show slide <%= i + 1 %>"></button>
+          <% }); %>
         </div>
+        <button type="button" class="hero-arrow" id="heroNext" aria-label="Next slide"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    <% } %>
+    <div class="hero-bottom-note"><span><i class="fa-solid fa-sun"></i> Sabbath is a gift</span><span>Pause · Worship · Renew</span></div>
+  </section>
+
+  <!-- 1b. UPCOMING EVENTS SCROLLING TICKER -->
+  <div class="events-ticker" aria-label="Upcoming church events">
+    <div class="ticker-track" id="eventsTickerTrack">
+      <span class="ticker-badge"><i class="fa-solid fa-bullhorn"></i> Upcoming</span>
+      <% if (_flyers.length) { %>
+        <% _flyers.concat(_flyers).forEach(function(event) { %>
+          <span class="ticker-item">
+            <i class="fa-regular fa-calendar"></i>
+            <span class="ticker-date"><%= event.event_date ? new Date(event.event_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Soon' %></span>
+            <%= event.title %>
+          </span>
+        <% }); %>
+      <% } else { %>
+        <span class="ticker-item"><i class="fa-solid fa-church"></i> Sabbath School · Every Saturday · 9:00 AM</span>
+        <span class="ticker-item"><i class="fa-solid fa-church"></i> Divine Service · Every Saturday · 11:00 AM</span>
+        <span class="ticker-item"><i class="fa-solid fa-hands-praying"></i> Midweek Fellowship · Tuesday &amp; Friday</span>
+        <span class="ticker-item"><i class="fa-solid fa-book-bible"></i> Bible Study · Join us and grow</span>
+        <span class="ticker-item"><i class="fa-solid fa-church"></i> Sabbath School · Every Saturday · 9:00 AM</span>
+        <span class="ticker-item"><i class="fa-solid fa-church"></i> Divine Service · Every Saturday · 11:00 AM</span>
+        <span class="ticker-item"><i class="fa-solid fa-hands-praying"></i> Midweek Fellowship · Tuesday &amp; Friday</span>
+        <span class="ticker-item"><i class="fa-solid fa-book-bible"></i> Bible Study · Join us and grow</span>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- 2. SERVICE TIMES STRIP (DEDUPLICATED FROM SUPABASE SCHEDULE) -->
+  <% if (_schedule.length > 0) { %>
+    <div class="times-strip">
+      <div class="times-grid">
+        <% _schedule.forEach(function(item) { %>
+          <div class="time-card">
+            <strong><%= item.program_title %></strong>
+            <span><%= item.schedule_day %> • <%= item.time_slot %></span>
+          </div>
+        <% }); %>
       </div>
     </div>
-  <% }) %>
-  <div class="hero-dots">
-    <% heroList.forEach((s, i) => { %>
-      <button type="button" class="hero-dot <%= i === 0 ? 'active' : '' %>" onclick="goToSlide(<%= i %>)"></button>
-    <% }) %>
-  </div>
-</section>
+  <% } %>
 
-<!-- 2. SINGLE-ROW GLASSY SERVICE TIMES CARDS -->
-<div class="times-strip">
-  <div class="times-grid">
-    <%
-      // Deduplicate in code as an extra safeguard
-      const seenPrograms = new Set();
-      const uniqueSchedule = (schedule || []).filter(item => {
-        const key = (item.program_title || '').trim().toLowerCase();
-        if (seenPrograms.has(key)) return false;
-        seenPrograms.add(key);
-        return true;
-      });
-    %>
-    <% uniqueSchedule.forEach(item => { %>
-      <div class="time-card">
-        <strong><%= item.program_title %></strong>
-        <span><%= item.schedule_day %> • <%= item.time_slot %></span>
-      </div>
-    <% }) %>
-  </div>
-</div>
+  <!-- 3. WELCOME STRIP -->
+  <section class="welcome-strip section-wrap">
+    <div class="welcome-copy"><span class="section-kicker">You are welcome here</span><h2>More than a church.<br><em>A family in Christ.</em></h2></div>
+    <p>Whether you are visiting for the first time, returning to church or looking for a place to grow spiritually, there is a place for you at Bethel. We would be glad to worship and walk with you.</p>
+    <a class="text-link" href="/about">Discover Bethel <i class="fa-solid fa-arrow-right"></i></a>
+  </section>
 
-<main class="container">
-  <!-- 3. MESSAGE FROM OUR PASTOR -->
-  <section class="pastor-section" style="margin-bottom: 56px;">
-    <img
-      class="pastor-photo"
-      src="<%= (settings && settings.pastor_photo_url) ? settings.pastor_photo_url : 'https://ui-avatars.com/api/?name=' + encodeURIComponent((settings && settings.pastor_name) || 'Senior Pastor') + '&background=0c2340&color=c9972c&size=400' %>"
-      alt="Pastor"
-    />
-    <div class="pastor-text">
-      <div class="eyebrow" style="color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; font-size: 0.82rem;">Welcome Word</div>
-      <h2 class="pastor-heading-fancy">Message From Our Pastor</h2>
-      <p class="pastor-quote"><%= (settings && settings.pastor_message) ? settings.pastor_message : 'Welcome to Bethel SDA Church Kyanja! We are a family of believers longing for the soon return of Jesus Christ. Come worship, grow, and serve with us every Sabbath.' %></p>
-      <div class="pastor-sig">
-        <strong><%= (settings && settings.pastor_name) ? settings.pastor_name : 'Senior Pastor' %></strong>
-        <span><%= (settings && settings.pastor_title) ? settings.pastor_title : 'Senior Pastor, Bethel SDA Church Kyanja' %></span>
+  <!-- 4. MESSAGE FROM OUR PASTOR -->
+  <section class="pastor-band">
+    <div class="section-wrap">
+      <div class="pastor-card">
+        <img class="pastor-photo" src="<%= pastorPhoto %>" alt="<%= pastorName %>" />
+        <div>
+          <span class="section-kicker">Welcome Word</span>
+          <h2>Message From Our Pastor</h2>
+          <p class="pastor-quote">“<%= pastorMessage %>”</p>
+          <div class="pastor-sig">
+            <strong><%= pastorName %></strong>
+            <span><%= pastorTitle %></span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 4. ON DUTY THIS WEEK (3-CARD TOP ROW: ELDER + HEAD DEACON + HEAD DEACONESS; DEACONS BELOW) -->
-  <div class="section-header">
-    <div class="eyebrow">This Sabbath</div>
-    <h2>On Duty This Week</h2>
-  </div>
+  <!-- 5. ON DUTY THIS WEEK -->
+  <% if (_topLeaders.length > 0 || _regularDeacons.length > 0) { %>
+    <section class="duty-section section-wrap">
+      <div class="section-heading">
+        <div><span class="section-kicker">This Sabbath</span><h2>On Duty This Week</h2></div>
+        <a href="/deaconry" class="text-link">View deaconry roster <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
 
-  <%
-    const isHead = (p) => p && p.deaconry_role && p.deaconry_role.toLowerCase().includes('head');
-    const topLeaders = [
-      ...(elderOnDuty || []).map(p => ({ ...p, _label: 'Elder On Duty' })),
-      ...(onDuty || []).filter(isHead).map(p => ({ ...p, _label: p.deaconry_role }))
-    ];
-    const regularDeacons = (onDuty || []).filter(p => !isHead(p));
-  %>
-
-  <% if (topLeaders.length > 0) { %>
-    <div class="people-row">
-      <% topLeaders.forEach(person => { const isFemale = person.gender === 'Female'; %>
-        <div class="mini-leader-card <%= isFemale ? 'female' : 'male' %>">
-          <img
-            class="mini-leader-photo"
-            src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=0c2340&color=fff&size=400' %>"
-            alt="<%= person.full_name %>"
-          />
-          <div class="mini-leader-info">
-            <h3><%= person.full_name %></h3>
-            <span class="badge"><%= person._label %></span>
-            <div class="card-actions">
-              <% if (person.phone) { %>
-                <a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a>
-              <% } %>
-              <% if (person.whatsapp || person.phone) { %>
-                <a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
-              <% } %>
+      <% if (_topLeaders.length > 0) { %>
+        <div class="people-row">
+          <% _topLeaders.forEach(function(person) { %>
+            <div class="mini-leader-card">
+              <img class="mini-leader-photo" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=091b32&color=efc66e&size=400' %>" alt="<%= person.full_name %>" />
+              <div class="mini-leader-info">
+                <h3><%= person.full_name %></h3>
+                <span class="duty-badge"><%= person._label %></span>
+                <div class="card-actions">
+                  <% if (person.phone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+                  <% if (person.whatsapp || person.phone) { %><a class="icon-btn icon-wa" target="_blank" rel="noopener" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+                </div>
+              </div>
             </div>
-          </div>
+          <% }); %>
         </div>
-      <% }) %>
-    </div>
-  <% } %>
+      <% } %>
 
-  <% if (regularDeacons.length > 0) { %>
-    <div class="people-row" style="margin-bottom: 52px;">
-      <% regularDeacons.forEach(person => { const isFemale = person.gender === 'Female'; %>
-        <div class="mini-leader-card <%= isFemale ? 'female' : 'male' %>">
-          <img
-            class="mini-leader-photo"
-            src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=c9972c&color=fff&size=400' %>"
-            alt="<%= person.full_name %>"
-          />
-          <div class="mini-leader-info">
-            <h3><%= person.full_name %></h3>
-            <div class="card-actions">
-              <% if (person.phone) { %>
-                <a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a>
-              <% } %>
-              <% if (person.whatsapp || person.phone) { %>
-                <a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
-              <% } %>
+      <% if (_regularDeacons.length > 0) { %>
+        <div class="people-row">
+          <% _regularDeacons.forEach(function(person) { %>
+            <div class="mini-leader-card">
+              <img class="mini-leader-photo" src="<%= person.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(person.full_name) + '&background=d9ad55&color=061426&size=400' %>" alt="<%= person.full_name %>" />
+              <div class="mini-leader-info">
+                <h3><%= person.full_name %></h3>
+                <% if (person.deaconry_role) { %><span class="duty-badge"><%= person.deaconry_role %></span><% } %>
+                <div class="card-actions">
+                  <% if (person.phone) { %><a class="icon-btn icon-call" href="tel:<%= person.phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
+                  <% if (person.whatsapp || person.phone) { %><a class="icon-btn icon-wa" target="_blank" rel="noopener" href="https://wa.me/<%= (person.whatsapp || person.phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+                </div>
+              </div>
             </div>
-          </div>
+          <% }); %>
         </div>
-      <% }) %>
-    </div>
+      <% } %>
+    </section>
   <% } %>
 
-  <!-- 5. UPCOMING CHURCH EVENTS & FLYERS -->
-  <div class="section-header" style="margin-top: 44px;">
-    <div class="eyebrow">Stay Connected</div>
-    <h2>Upcoming Church Events</h2>
-  </div>
-  <% if (!flyers || flyers.length === 0) { %>
-    <div class="card" style="text-align: center; max-width: 520px; margin: 0 auto 48px;">
-      <p style="color: var(--muted);">Upcoming event flyers will appear here once published from the Leader Portal.</p>
+  <!-- 6. QUICK LINKS -->
+  <section class="quick-links-section">
+    <div class="section-wrap quick-links-grid">
+      <a class="quick-link-card" href="/contact"><span class="quick-icon"><i class="fa-solid fa-location-dot"></i></span><span><strong>Plan a visit</strong><small>Find us and know what to expect</small></span><i class="fa-solid fa-arrow-up-right-from-square quick-arrow"></i></a>
+      <a class="quick-link-card" href="/media"><span class="quick-icon"><i class="fa-solid fa-circle-play"></i></span><span><strong>Watch &amp; listen</strong><small>Sermons, worship and livestreams</small></span><i class="fa-solid fa-arrow-up-right-from-square quick-arrow"></i></a>
+      <a class="quick-link-card" href="/ministries"><span class="quick-icon"><i class="fa-solid fa-people-group"></i></span><span><strong>Find community</strong><small>Connect through our ministries</small></span><i class="fa-solid fa-arrow-up-right-from-square quick-arrow"></i></a>
+      <a class="quick-link-card" href="/tithe"><span class="quick-icon"><i class="fa-solid fa-hand-holding-heart"></i></span><span><strong>Give faithfully</strong><small>Learn about giving at Bethel</small></span><i class="fa-solid fa-arrow-up-right-from-square quick-arrow"></i></a>
     </div>
-  <% } else { %>
-    <div class="centered-cards" style="margin-bottom: 52px;">
-      <% flyers.forEach(flyer => { %>
-        <div class="card" style="padding: 14px; text-align: center;">
-          <img src="<%= flyer.image_url %>" alt="<%= flyer.title %>" style="width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 10px;" />
-          <h3 style="color: var(--text); font-size: 1.02rem;"><%= flyer.title %></h3>
-          <% if (flyer.event_date) { %><span class="badge"><%= new Date(flyer.event_date).toDateString() %></span><% } %>
-          <p style="font-size: 0.88rem; color: var(--muted);"><%= flyer.description %></p>
-        </div>
-      <% }) %>
-    </div>
-  <% } %>
+  </section>
 
-  <!-- 6. FEATURED SERMONS & PLAYLISTS -->
-  <div class="section-header">
-    <div class="eyebrow">Watch Online</div>
-    <h2>Featured Sermons &amp; Playlists</h2>
-  </div>
-  <% if (!featuredList || featuredList.length === 0) { %>
-    <div class="card" style="text-align: center; max-width: 520px; margin: 0 auto;">
-      <p style="color: var(--muted);">Featured YouTube sermons and playlists will appear here once added from the Leader Portal.</p>
+  <!-- 7. WORSHIP SCHEDULE -->
+  <section class="worship-section section-wrap">
+    <div class="section-heading"><div><span class="section-kicker">Make room for worship</span><h2>Join us this Sabbath</h2></div><p>Set aside time to reconnect with God, build friendships and find encouragement for the week ahead.</p></div>
+    <div class="worship-grid">
+      <article class="worship-card worship-main"><div class="worship-card-image" style="background-image:url('https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=1100&q=85')"></div><div class="worship-card-content"><span class="worship-label">Every Saturday</span><h3>Sabbath worship</h3><p>Experience Bible study, uplifting music, prayer and the message of God's Word in a welcoming atmosphere.</p><a href="/contact" class="btn btn-navy">Plan your Sabbath <i class="fa-solid fa-arrow-right"></i></a></div></article>
+      <div class="worship-side">
+        <article class="service-detail"><span class="service-icon"><i class="fa-solid fa-book-bible"></i></span><div><span class="service-time">Morning fellowship</span><h3>Sabbath School</h3><p>Study the Bible together and grow through meaningful discussion.</p></div></article>
+        <article class="service-detail"><span class="service-icon"><i class="fa-solid fa-church"></i></span><div><span class="service-time">Main worship</span><h3>Divine Service</h3><p>Worship, praise and receive a Christ-centred message.</p></div></article>
+        <article class="service-detail"><span class="service-icon"><i class="fa-solid fa-hands-praying"></i></span><div><span class="service-time">During the week</span><h3>Prayer &amp; fellowship</h3><p>Grow in faith and stay connected with the church family.</p></div></article>
+        <p class="schedule-note"><i class="fa-solid fa-circle-info"></i> For the latest programme and service times, please contact the church or check announcements.</p>
+      </div>
     </div>
-  <% } else { %>
-    <div class="centered-cards">
-      <% featuredList.forEach(item => { %>
-        <div class="card" style="padding: 14px; text-align: center;">
-          <div class="video-frame">
-            <% if (item.category === 'Playlist') { %>
-              <iframe src="https://www.youtube.com/embed/videoseries?list=<%= item.embed_id %>" allowfullscreen></iframe>
+  </section>
+
+  <!-- 8. ABOUT FEATURE -->
+  <section class="about-feature">
+    <div class="about-image"><img src="https://images.unsplash.com/photo-1529070538774-1843cb3265df?auto=format&fit=crop&w=1200&q=85" alt="Church community gathered together" loading="lazy"><div class="image-caption"><i class="fa-solid fa-heart"></i> Growing together in Christ</div></div>
+    <div class="about-copy"><span class="section-kicker">Who we are</span><h2>Rooted in Scripture.<br><em>United in hope.</em></h2><p>Bethel Seventh-day Adventist Church, Kyanja, is a community of believers seeking to know Jesus, share the everlasting gospel and serve others with compassion.</p><p>Our faith is grounded in the Bible, our worship is centred on Christ, and our doors are open to everyone seeking a closer walk with God.</p><div class="about-values"><span><i class="fa-solid fa-book-open"></i> Biblical truth</span><span><i class="fa-solid fa-people-group"></i> Christian fellowship</span><span><i class="fa-solid fa-heart"></i> Loving service</span></div><a href="/about" class="btn btn-gold">Learn about Bethel <i class="fa-solid fa-arrow-right"></i></a></div>
+  </section>
+
+  <!-- 9. MINISTRIES -->
+  <section class="ministries-section section-wrap">
+    <div class="section-heading"><div><span class="section-kicker">Find your place to serve</span><h2>Life at Bethel</h2></div><a href="/ministries" class="text-link">Explore all ministries <i class="fa-solid fa-arrow-right"></i></a></div>
+    <div class="ministry-grid">
+      <% if (_ministries.length) { _ministries.forEach(function(m, i) { %>
+        <a class="ministry-card" href="/ministries#ministry-<%= m.id %>"><span class="ministry-number">0<%= i + 1 %></span><span class="ministry-icon"><i class="fa-solid fa-people-group"></i></span><h3><%= m.name %></h3><span class="ministry-explore">Explore ministry <i class="fa-solid fa-arrow-right"></i></span></a>
+      <% }); } else { %>
+        <a class="ministry-card" href="/deaconry"><span class="ministry-number">01</span><span class="ministry-icon"><i class="fa-solid fa-hands-holding-circle"></i></span><h3>Deaconry</h3><span class="ministry-explore">Serve with care <i class="fa-solid fa-arrow-right"></i></span></a>
+        <a class="ministry-card" href="/ministries"><span class="ministry-number">02</span><span class="ministry-icon"><i class="fa-solid fa-child-reaching"></i></span><h3>Children &amp; youth</h3><span class="ministry-explore">Grow in faith <i class="fa-solid fa-arrow-right"></i></span></a>
+        <a class="ministry-card" href="/ministries"><span class="ministry-number">03</span><span class="ministry-icon"><i class="fa-solid fa-music"></i></span><h3>Music ministry</h3><span class="ministry-explore">Worship together <i class="fa-solid fa-arrow-right"></i></span></a>
+        <a class="ministry-card" href="/ministries"><span class="ministry-number">04</span><span class="ministry-icon"><i class="fa-solid fa-heart"></i></span><h3>Community care</h3><span class="ministry-explore">Make a difference <i class="fa-solid fa-arrow-right"></i></span></a>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- 10. EVENTS & FLYERS -->
+  <section class="events-section">
+    <div class="section-wrap">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Stay in the loop</span>
+          <h2>What's happening at Bethel <span class="spin-badge"><i class="fa-solid fa-arrows-rotate"></i> Live</span></h2>
+        </div>
+        <a href="/events" class="text-link">View all events <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
+      <% if (_flyers.length) { %>
+        <div class="event-grid">
+          <% _flyers.forEach(function(event) { %>
+            <article class="event-card">
+              <a class="event-image" href="/events"><img src="<%= event.image_url %>" alt="<%= event.title %>" loading="lazy"><span class="event-image-cta">View event <i class="fa-solid fa-arrow-right"></i></span></a>
+              <div class="event-content">
+                <span class="event-date"><i class="fa-regular fa-calendar"></i> <%= event.event_date ? new Date(event.event_date).toDateString() : 'Church announcement' %></span>
+                <h3><%= event.title %></h3>
+                <p><%= event.description || 'Join us for a time of worship, fellowship and spiritual encouragement.' %></p>
+                <a href="/events" class="text-link">Event details <i class="fa-solid fa-arrow-right"></i></a>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } else { %>
+        <div class="events-empty"><div class="empty-icon"><i class="fa-regular fa-calendar-days"></i></div><div><h3>There is always something happening at Bethel.</h3><p>Church programmes, special services and ministry announcements will be shared here.</p></div><a href="/contact" class="btn btn-outline-dark">Get in touch <i class="fa-solid fa-arrow-right"></i></a></div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- 11. FEATURED SERMONS & PLAYLISTS -->
+  <section class="sermon-section section-wrap">
+    <div class="sermon-intro">
+      <span class="section-kicker">Take the message with you</span>
+      <h2>Faith grows when<br><em>we stay in the Word.</em></h2>
+      <p>Revisit sermons, worship moments and Bible-centred messages from Bethel. Be encouraged wherever you are.</p>
+      <a href="/media" class="btn btn-gold">Explore our media <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+    <div class="sermon-content">
+      <% if (_featured.length) { %>
+        <% _featured.forEach(function(item) { %>
+          <article class="sermon-item">
+            <% if (item.embed_id) { %>
+              <div class="video-frame" style="flex:0 0 210px;margin-bottom:0;">
+                <% if (item.category === 'Playlist') { %>
+                  <iframe src="https://www.youtube.com/embed/videoseries?list=<%= item.embed_id %>" allowfullscreen></iframe>
+                <% } else { %>
+                  <iframe src="https://www.youtube.com/embed/<%= item.embed_id %>" allowfullscreen></iframe>
+                <% } %>
+              </div>
             <% } else { %>
-              <iframe src="https://www.youtube.com/embed/<%= item.embed_id %>" allowfullscreen></iframe>
+              <div class="sermon-thumb"><i class="fa-brands fa-youtube"></i></div>
             <% } %>
-          </div>
-          <span class="badge"><%= item.category %></span>
-          <h3 style="font-size: 0.96rem; color: var(--text);"><%= item.title %></h3>
-        </div>
-      <% }) %>
+            <div>
+              <span><%= item.category || 'Featured message' %></span>
+              <h3><%= item.title %></h3>
+              <a href="/media">Watch message <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+          </article>
+        <% }); %>
+      <% } else { %>
+        <div class="sermon-placeholder"><span class="play-circle"><i class="fa-solid fa-play"></i></span><div><strong>Watch Bethel online</strong><p>Visit our media page for sermons, playlists and livestream information.</p><a href="/media">Go to sermons &amp; media <i class="fa-solid fa-arrow-right"></i></a></div></div>
+      <% } %>
     </div>
-  <% } %>
+  </section>
+
+  <!-- 12. SCRIPTURE BAND -->
+  <section class="scripture-band"><div class="scripture-inner"><span class="quote-mark">“</span><blockquote>For we walk by faith, not by sight.</blockquote><span class="scripture-reference">2 Corinthians 5:7 · KJV</span></div></section>
+
+  <!-- 13. CONNECT CARD -->
+  <section class="connect-section section-wrap">
+    <div class="connect-card"><div class="connect-copy"><span class="section-kicker">Your next step starts here</span><h2>There is a place<br>for you at Bethel.</h2><p>Come as you are. Meet our church family, discover opportunities to grow and find ways to serve.</p><div class="connect-actions"><a href="/contact" class="btn btn-gold">Plan your visit <i class="fa-solid fa-arrow-right"></i></a><a href="/register" class="btn btn-glass">Connect with us</a></div></div><div class="connect-photo" role="img" aria-label="People worshipping together"></div></div>
+  </section>
 </main>
 
 <script>
-  let currentSlide = 0;
-  const slides = document.querySelectorAll('.hero-slide');
-  const dots = document.querySelectorAll('.hero-dot');
-  function goToSlide(idx) {
-    if (slides.length === 0) return;
-    slides[currentSlide].classList.remove('active');
-    dots[currentSlide].classList.remove('active');
-    currentSlide = idx % slides.length;
-    slides[currentSlide].classList.add('active');
-    dots[currentSlide].classList.add('active');
-  }
-  if (slides.length > 1) {
-    setInterval(() => goToSlide(currentSlide + 1), 6000);
-  }
+  (function () {
+    /* ---------- HERO SLIDER ---------- */
+    const slides = Array.from(document.querySelectorAll('.home-slide'));
+    const dots = Array.from(document.querySelectorAll('.hero-dot'));
+    if (!slides.length || slides.length < 2) return;
+    let active = 0;
+    function show(index) {
+      slides[active].classList.remove('active');
+      if (dots[active]) dots[active].classList.remove('active');
+      active = (index + slides.length) % slides.length;
+      slides[active].classList.add('active');
+      if (dots[active]) dots[active].classList.add('active');
+    }
+    dots.forEach(function (dot, index) { dot.addEventListener('click', function () { show(index); }); });
+    const prev = document.getElementById('heroPrev');
+    const next = document.getElementById('heroNext');
+    if (prev) prev.addEventListener('click', function () { show(active - 1); });
+    if (next) next.addEventListener('click', function () { show(active + 1); });
+    let timer = setInterval(function () { show(active + 1); }, 6500);
+    const hero = document.querySelector('.home-hero');
+    if (hero) {
+      hero.addEventListener('mouseenter', function () { clearInterval(timer); });
+      hero.addEventListener('mouseleave', function () { timer = setInterval(function () { show(active + 1); }, 6500); });
+    }
+  })();
 </script>
-
 <%- include('../partials/footer') %>

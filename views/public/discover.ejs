@@ -1,0 +1,429 @@
+<%- include('../partials/header') %>
+
+<%
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _leadership = (typeof leaders !== 'undefined' && Array.isArray(leaders) && leaders.length) ? leaders : [
+    {
+      full_name: _settings.pastor_name || 'Senior Pastor',
+      role: _settings.pastor_title || 'Senior Pastor',
+      bio: _settings.pastor_message || 'Shepherding the Bethel SDA Church Kyanja family in worship, discipleship, and community service.',
+      photo_url: _settings.pastor_photo_url || ''
+    },
+    {
+      full_name: 'First Elder',
+      role: 'Eldership Board',
+      bio: 'Supporting Sabbath worship, spiritual care, and doctrinal guidance across Kyanja.',
+      photo_url: ''
+    },
+    {
+      full_name: 'Head Deacon & Deaconess',
+      role: 'Deaconry & Hospitality',
+      bio: 'Coordinating sanctuary readiness, member care, and welcoming every Sabbath guest.',
+      photo_url: ''
+    }
+  ];
+
+  const _beliefs = (typeof beliefs !== 'undefined' && Array.isArray(beliefs) && beliefs.length) ? beliefs : [
+    { title: 'Holy Scripture', summary: 'The Bible is our infallible guide for faith, doctrine, and Christian living.' },
+    { title: 'Christ-Centered Salvation', summary: 'Grace, redemption, and righteousness are found through Jesus Christ alone.' },
+    { title: 'The Sabbath Rest', summary: 'Seventh-day Sabbath observance as a weekly memorial of Creation and renewal.' },
+    { title: 'Blessed Hope', summary: 'Anticipating the soon return of Jesus Christ and living in active service.' }
+  ];
+
+  const _serviceTimes = (typeof schedule !== 'undefined' && Array.isArray(schedule) && schedule.length) ? schedule : [
+    { program_title: 'Sabbath School & Lesson Study', schedule_day: 'Sabbath', time_slot: '08:30 – 10:45' },
+    { program_title: 'Divine Worship Service', schedule_day: 'Sabbath', time_slot: '11:00 – 13:00' },
+    { program_title: 'Adventist Youth (AY) & Bible Study', schedule_day: 'Sabbath', time_slot: '15:00 – 17:00' },
+    { program_title: 'Tuesday Fellowship', schedule_day: 'Tuesday', time_slot: '18:30 – 20:30' },
+    { program_title: 'Friday Vespers', schedule_day: 'Friday', time_slot: '18:30 – 19:30' }
+  ];
+
+  const churchPhone = _settings.pastor_whatsapp || '+256785138248';
+  const cleanWa = String(churchPhone).replace(/[^0-9]/g, '') || '256785138248';
+%>
+
+<style>
+  :root {
+    --disc-navy: #071a31;
+    --disc-navy-2: #0d2742;
+    --disc-gold: #d9ad55;
+    --disc-gold-bright: #efc66e;
+    --disc-gold-deep: #a9822f;
+    --disc-cream: #fbf8f1;
+    --disc-surface: #ffffff;
+    --disc-ink: #0f233c;
+    --disc-muted: #556273;
+    --disc-border: rgba(217, 173, 85, 0.28);
+    --disc-display: 'Playfair Display', Georgia, serif;
+    --disc-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  .discover-page {
+    font-family: var(--disc-body);
+    color: var(--disc-ink);
+  }
+
+  .discover-hero {
+    background:
+      radial-gradient(circle at 85% 20%, rgba(239, 198, 110, 0.18), transparent 42%),
+      linear-gradient(135deg, var(--disc-navy) 0%, var(--disc-navy-2) 100%);
+    color: #ffffff;
+    padding: 72px 28px 64px;
+    border-bottom: 3px solid var(--disc-gold);
+  }
+  .discover-hero-inner {
+    max-width: 1184px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .discover-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--disc-gold-bright);
+    margin-bottom: 14px;
+  }
+  .discover-hero h1 {
+    font-family: var(--disc-display);
+    font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+    line-height: 1.12;
+    margin: 0 0 16px;
+    color: #ffffff;
+  }
+  .discover-hero p {
+    margin: 0 0 26px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 1rem;
+    line-height: 1.75;
+    max-width: 620px;
+  }
+  .discover-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .disc-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--disc-gold) 0%, var(--disc-gold-bright) 100%);
+    color: var(--disc-navy);
+    font-weight: 800;
+    font-size: 0.88rem;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .disc-btn-gold:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(217, 173, 85, 0.35);
+  }
+  .disc-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(239, 198, 110, 0.55);
+    color: var(--disc-gold-bright);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .disc-btn-ghost:hover {
+    background: rgba(217, 173, 85, 0.14);
+  }
+
+  .discover-highlight-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--disc-border);
+    border-radius: 16px;
+    padding: 24px;
+    backdrop-filter: blur(8px);
+  }
+  .discover-highlight-card h2 {
+    font-family: var(--disc-display);
+    font-size: 1.25rem;
+    color: var(--disc-gold-bright);
+    margin: 0 0 14px;
+  }
+  .discover-meta-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  .discover-meta-list li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .discover-meta-list i {
+    color: var(--disc-gold-bright);
+    margin-top: 3px;
+  }
+
+  .discover-section {
+    max-width: 1184px;
+    margin: 0 auto;
+    padding: 64px 28px;
+  }
+  .discover-section-alt {
+    background: var(--disc-cream);
+    border-top: 1px solid #ebe4d5;
+    border-bottom: 1px solid #ebe4d5;
+  }
+  .discover-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .discover-head h2 {
+    font-family: var(--disc-display);
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    color: var(--disc-navy);
+    margin: 4px 0 0;
+  }
+  .discover-head span.kicker {
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--disc-gold-deep);
+  }
+
+  .discover-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+  .discover-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+  .discover-card {
+    background: var(--disc-surface);
+    border: 1px solid #e7e0d0;
+    border-top: 3px solid var(--disc-gold);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 10px 28px rgba(7, 26, 49, 0.06);
+  }
+  .discover-card h3 {
+    font-family: var(--disc-display);
+    font-size: 1.2rem;
+    color: var(--disc-navy);
+    margin: 0 0 8px;
+  }
+  .discover-card p {
+    margin: 0;
+    color: var(--disc-muted);
+    font-size: 0.93rem;
+    line-height: 1.7;
+  }
+
+  .leader-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--disc-gold);
+    margin-bottom: 14px;
+    background: var(--disc-navy);
+    color: var(--disc-gold-bright);
+    display: grid;
+    place-items: center;
+    font-family: var(--disc-display);
+    font-weight: 700;
+  }
+  .leader-role {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--disc-gold-deep);
+    margin-bottom: 8px;
+  }
+
+  .schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--disc-surface);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #e7e0d0;
+  }
+  .schedule-table th,
+  .schedule-table td {
+    padding: 15px 18px;
+    text-align: left;
+    border-bottom: 1px solid #efe9dc;
+    font-size: 0.92rem;
+  }
+  .schedule-table th {
+    background: var(--disc-navy);
+    color: var(--disc-gold-bright);
+    font-weight: 700;
+  }
+  .schedule-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  html[data-theme="dark"] .discover-page {
+    color: #e8ecf1;
+  }
+  html[data-theme="dark"] .discover-section-alt {
+    background: #0b1a2e;
+    border-color: #1f3348;
+  }
+  html[data-theme="dark"] .discover-head h2,
+  html[data-theme="dark"] .discover-card h3 {
+    color: #f5f1e8;
+  }
+  html[data-theme="dark"] .discover-card,
+  html[data-theme="dark"] .schedule-table {
+    background: #13243a;
+    border-color: #263b54;
+  }
+  html[data-theme="dark"] .discover-card p,
+  html[data-theme="dark"] .schedule-table td {
+    color: #b7c3d1;
+  }
+  html[data-theme="dark"] .schedule-table td {
+    border-bottom-color: #22354c;
+  }
+
+  @media (max-width: 920px) {
+    .discover-hero-inner,
+    .discover-grid-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 680px) {
+    .discover-hero { padding: 52px 18px 46px; }
+    .discover-section { padding: 46px 18px; }
+    .discover-grid-2 { grid-template-columns: 1fr; }
+    .schedule-table { display: block; overflow-x: auto; }
+  }
+</style>
+
+<main id="main-content" class="discover-page">
+  <section class="discover-hero">
+    <div class="discover-hero-inner">
+      <div>
+        <div class="discover-eyebrow"><i class="fa-solid fa-compass"></i> Discover Bethel</div>
+        <h1>Worship, Beliefs &amp; Leadership in Kyanja</h1>
+        <p>
+          Explore who we are as a Seventh-day Adventist congregation, what guides our faith,
+          when we gather, and how to plan your first Sabbath visit.
+        </p>
+        <div class="discover-actions">
+          <a class="disc-btn-gold" href="/contact">Plan Your Visit <i class="fa-solid fa-arrow-right"></i></a>
+          <a class="disc-btn-ghost" href="/register">Membership Registration</a>
+        </div>
+      </div>
+
+      <aside class="discover-highlight-card" aria-label="First-time visitor guide">
+        <h2>First-Time Visitor Guide</h2>
+        <ul class="discover-meta-list">
+          <li><i class="fa-solid fa-location-dot"></i><span>Kisaasi–Kyanja Road, near Kyanja SDA, Kampala, Uganda</span></li>
+          <li><i class="fa-regular fa-clock"></i><span>Sabbath School begins at 08:30; Divine Service at 11:00</span></li>
+          <li><i class="fa-brands fa-whatsapp"></i><span>WhatsApp Desk: <%= churchPhone %></span></li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section id="beliefs" class="discover-section">
+    <div class="discover-head">
+      <div>
+        <span class="kicker">Our Beliefs</span>
+        <h2>Foundations of Our Faith</h2>
+      </div>
+      <a class="disc-btn-ghost" style="color: var(--disc-navy); border-color: var(--disc-border);" href="/about">Full About Page</a>
+    </div>
+    <div class="discover-grid-2">
+      <% _beliefs.forEach(function(item) { %>
+        <article class="discover-card">
+          <h3><%= item.title %></h3>
+          <p><%= item.summary %></p>
+        </article>
+      <% }); %>
+    </div>
+  </section>
+
+  <section id="leadership" class="discover-section-alt">
+    <div class="discover-section">
+      <div class="discover-head">
+        <div>
+          <span class="kicker">Church Leadership</span>
+          <h2>Shepherding Our Congregation</h2>
+        </div>
+        <a class="disc-btn-ghost" style="color: var(--disc-navy); border-color: var(--disc-border);" href="/elders">Meet the Elders</a>
+      </div>
+      <div class="discover-grid-3">
+        <% _leadership.forEach(function(leader) { %>
+          <article class="discover-card">
+            <% if (leader.photo_url) { %>
+              <img class="leader-avatar" src="<%= leader.photo_url %>" alt="<%= leader.full_name %>" loading="lazy" />
+            <% } else { %>
+              <div class="leader-avatar" aria-hidden="true"><%= String(leader.full_name || 'B').charAt(0).toUpperCase() %></div>
+            <% } %>
+            <span class="leader-role"><%= leader.role || 'Church Leader' %></span>
+            <h3><%= leader.full_name %></h3>
+            <p><%= leader.bio %></p>
+          </article>
+        <% }); %>
+      </div>
+    </div>
+  </section>
+
+  <section id="schedule" class="discover-section">
+    <div class="discover-head">
+      <div>
+        <span class="kicker">Weekly Rhythm</span>
+        <h2>Service Times &amp; Fellowship</h2>
+      </div>
+      <a class="disc-btn-gold" href="https://wa.me/<%= cleanWa %>" target="_blank" rel="noopener">
+        <i class="fab fa-whatsapp"></i> Ask Before Visiting
+      </a>
+    </div>
+    <table class="schedule-table">
+      <thead>
+        <tr>
+          <th>Programme</th>
+          <th>Day</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% _serviceTimes.forEach(function(row) { %>
+          <tr>
+            <td><strong><%= row.program_title %></strong></td>
+            <td><%= row.schedule_day %></td>
+            <td><%= row.time_slot %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

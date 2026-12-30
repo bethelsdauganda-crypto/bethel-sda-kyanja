@@ -1,4 +1,4 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const multer = require('multer');
@@ -20,8 +20,13 @@ global.supabase = supabase;
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }
+  limits: { fileSize: 15 * 1024 * 1024 }
 });
+
+const resourceUpload = upload.fields([
+  { name: 'image_files', maxCount: 10 },
+  { name: 'resource_file', maxCount: 1 }
+]);
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../views'));
@@ -68,6 +73,14 @@ function normalizeClasses(body) {
   return [];
 }
 
+function normalizeXUrl(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return 'https://x.com';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const handle = raw.replace(/^@+/, '').replace(/^(x\.com|twitter\.com)\//i, '').trim();
+  return handle ? `https://x.com/${handle}` : 'https://x.com';
+}
+
 function escapePostgrestOrValue(value) {
   return String(value || '').replace(/[,().]/g, ' ').trim();
 }
@@ -98,24 +111,50 @@ async function getSiteGlobals() {
     supabase.from('ministries').select('id, name').order('name', { ascending: true })
   ]);
 
+  const mergedSettings = {
+    pastor_whatsapp: '256700000000',
+    facebook_url: 'https://facebook.com',
+    youtube_url: 'https://youtube.com',
+    instagram_url: 'https://instagram.com',
+    tiktok_url: 'https://tiktok.com',
+    x_url: 'https://x.com',
+    logo_url: null,
+    pastor_name: 'Pr. Mayambala Stanley',
+    pastor_title: 'Senior Pastor, Bethel SDA Church Kyanja',
+    pastor_photo_url: null,
+    pastor_message: 'Welcome to Bethel Seventh-day Adventist Church Kyanja! We are a family of believers longing for the soon return of Jesus Christ. Come worship, grow, and serve with us every Sabbath.',
+    mtn_merchant_code: process.env.MTN_MERCHANT_CODE || '54096340',
+    airtel_merchant_code: process.env.AIRTEL_MERCHANT_CODE || 'Coming Soon',
+    ...(settings || {})
+  };
+  mergedSettings.x_url = normalizeXUrl(mergedSettings.x_url);
+
   return {
-    settings: settings || {
-      pastor_whatsapp: '256700000000',
-      facebook_url: 'https://facebook.com',
-      youtube_url: 'https://youtube.com',
-      instagram_url: 'https://instagram.com',
-      tiktok_url: 'https://tiktok.com',
-      logo_url: null,
-      pastor_name: 'Pr. Mayambala Stanley',
-      pastor_title: 'Senior Pastor, Bethel SDA Church Kyanja',
-      pastor_photo_url: null,
-      pastor_message: 'Welcome to Bethel Seventh-day Adventist Church Kyanja! We are a family of believers longing for the soon return of Jesus Christ. Come worship, grow, and serve with us every Sabbath.',
-      mtn_merchant_code: process.env.MTN_MERCHANT_CODE || 'YOUR_MTN_CODE',
-      airtel_merchant_code: process.env.AIRTEL_MERCHANT_CODE || 'YOUR_AIRTEL_CODE'
-    },
+    settings: mergedSettings,
     schedule: schedule || [],
     navMinistries: navMinistries || []
   };
+}
+
+async function uploadFileToBucket(file, bucket = 'avatars', prefix = 'file') {
+  if (!file) return null;
+  const ext = path.extname(file.originalname || '.bin') || '.bin';
+  const safeName = `${prefix}-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
+
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(safeName, file.buffer, {
+      contentType: file.mimetype || 'application/octet-stream',
+      upsert: false
+    });
+
+  if (error) {
+    console.error(`Supabase upload error (${bucket}):`, error.message);
+    return null;
+  }
+
+  const { data } = supabase.storage.from(bucket).getPublicUrl(safeName);
+  return data?.publicUrl || null;
 }
 
 async function uploadAvatarToSupabase(file) {
@@ -161,6 +200,15 @@ async function getDutyForThisSabbath(roleType) {
   return { sabbathDate, members: manual || [] };
 }
 
+// --- OPTIONAL PRIVATE LEADER PORTAL ENTRY (HIDDEN FROM PUBLIC NAV) ---
+const privatePortalSlug = String(process.env.PORTAL_SECRET_PATH || '').replace(/^\/+|\/+$/g, '');
+if (privatePortalSlug) {
+  app.get(`/${privatePortalSlug}`, (req, res) => {
+    req.session.portal_unlocked = true;
+    return res.redirect('/admin/login');
+  });
+}
+
 // --- PUBLIC ROUTES ---
 
 app.get('/', async (req, res) => {
@@ -202,6 +250,24 @@ app.get('/about', async (req, res) => {
   });
 });
 
+app.get('/discover', async (req, res) => {
+  const [globals, dutyElders, { data: elders }, { data: depts }] = await Promise.all([
+    getSiteGlobals(),
+    getDutyForThisSabbath('elder'),
+    supabase.from('members').select('*').eq('is_elder', true).order('full_name'),
+    supabase.from('departments').select('*, members:elder_in_charge_id(full_name)').order('name')
+  ]);
+
+  res.render('public/discover', {
+    title: 'Discover | Bethel SDA Church Kyanja',
+    ...globals,
+    sabbathDate: dutyElders.sabbathDate,
+    elderOnDuty: dutyElders.members,
+    elders: elders || [],
+    departments: depts || []
+  });
+});
+
 app.get('/elders', async (req, res) => {
   const [globals, dutyElders, { data: elders }, { data: depts }] = await Promise.all([
     getSiteGlobals(),
@@ -210,7 +276,7 @@ app.get('/elders', async (req, res) => {
     supabase.from('departments').select('*, members:elder_in_charge_id(full_name)').order('name')
   ]);
 
-  res.render('public/elders', {
+  res.render('public/elder', {
     title: 'Pastoral Team & Elders | Bethel SDA Church Kyanja',
     ...globals,
     sabbathDate: dutyElders.sabbathDate,
@@ -246,6 +312,26 @@ app.get('/ministries', async (req, res) => {
   });
 });
 
+app.get('/development', async (req, res) => {
+  const [globals, { data: items }] = await Promise.all([
+    getSiteGlobals(),
+    supabase.from('resources_dev').select('*').order('created_at', { ascending: false })
+  ]);
+
+  const allItems = items || [];
+  const projects = allItems.filter(i =>
+    String(i.category || '').toLowerCase().includes('dev') ||
+    String(i.category || '').toLowerCase().includes('project') ||
+    Boolean(i.target_amount)
+  );
+
+  res.render('public/development', {
+    title: 'Development Projects | Bethel SDA Church Kyanja',
+    ...globals,
+    items: projects.length ? projects : allItems
+  });
+});
+
 app.get('/resources', async (req, res) => {
   const [globals, { data: items }] = await Promise.all([
     getSiteGlobals(),
@@ -257,6 +343,86 @@ app.get('/resources', async (req, res) => {
     ...globals,
     items: items || []
   });
+});
+
+app.get('/events', async (req, res) => {
+  const [globals, { data: flyers }] = await Promise.all([
+    getSiteGlobals(),
+    supabase.from('event_flyers').select('*').eq('is_active', true).order('event_date', { ascending: true })
+  ]);
+
+  res.render('public/events', {
+    title: 'Upcoming Events | Bethel SDA Church Kyanja',
+    ...globals,
+    flyers: flyers || []
+  });
+});
+
+app.get('/register', async (req, res) => {
+  const [globals, { data: families }] = await Promise.all([
+    getSiteGlobals(),
+    supabase.from('church_families').select('name').order('name', { ascending: true })
+  ]);
+
+  const errorMap = {
+    missing: 'Full name and primary phone number are required.',
+    duplicate: 'A member or visitor with this name or phone number already exists.',
+    failed: 'Could not save registration right now. Please try again.'
+  };
+
+  res.render('public/register', {
+    title: 'Membership Registration | Bethel SDA Church Kyanja',
+    ...globals,
+    families: families || [],
+    registered: req.query.registered === '1',
+    error: errorMap[req.query.error] || null
+  });
+});
+
+app.post('/register', async (req, res) => {
+  const b = req.body || {};
+  const fullName = String(b.full_name || '').trim();
+  const phone = String(b.phone || '').trim();
+  if (!fullName || !phone) {
+    return res.redirect('/register?error=missing');
+  }
+
+  const safeName = escapePostgrestOrValue(fullName);
+  const safePhone = escapePostgrestOrValue(phone);
+  const { data: existingDup, error: dupErr } = await supabase
+    .from('members')
+    .select('id')
+    .or(`full_name.ilike.${safeName},phone.eq.${safePhone}`)
+    .limit(1);
+
+  if (!dupErr && Array.isArray(existingDup) && existingDup.length > 0) {
+    return res.redirect('/register?error=duplicate');
+  }
+
+  const isVisitor = b.baptized === 'no';
+  const isChild = b.age_group === 'Child';
+
+  const { error } = await supabase.from('members').insert([{
+    full_name: fullName,
+    phone,
+    whatsapp: String(b.whatsapp || phone).trim() || null,
+    gender: String(b.gender || 'Male').trim(),
+    age_group: isChild ? 'Child' : String(b.age_group || 'Adult').trim(),
+    is_child: isChild,
+    is_visitor: isVisitor,
+    baptized: !isVisitor,
+    family_name: String(b.family_name || (isVisitor ? 'Visitors' : '')).trim() || null,
+    marital_status: String(b.marital_status || 'Single').trim(),
+    residence: String(b.residence || '').trim() || null,
+    visitor_remarks: String(b.visitor_remarks || '').trim() || null
+  }]);
+
+  if (error) {
+    console.error('POST /register error:', error.message);
+    return res.redirect('/register?error=failed');
+  }
+
+  return res.redirect('/register?registered=1');
 });
 
 app.get('/contact', async (req, res) => {
@@ -303,8 +469,8 @@ app.get('/tithe', async (req, res) => {
     title: 'Tithe & Offerings | Bethel SDA Church Kyanja',
     ...globals,
     submitted: req.query.submitted === '1',
-    mtnMerchant: globals.settings.mtn_merchant_code || process.env.MTN_MERCHANT_CODE || 'YOUR_MTN_CODE',
-    airtelMerchant: globals.settings.airtel_merchant_code || process.env.AIRTEL_MERCHANT_CODE || 'YOUR_AIRTEL_CODE'
+    mtnMerchant: globals.settings.mtn_merchant_code || process.env.MTN_MERCHANT_CODE || '54096340',
+    airtelMerchant: globals.settings.airtel_merchant_code || process.env.AIRTEL_MERCHANT_CODE || 'Coming Soon'
   });
 });
 
@@ -367,39 +533,6 @@ app.get('/media', async (req, res) => {
   });
 });
 
-app.post('/admin/members/update/:id', requireRole(['attendance', 'admin']), async (req, res) => {
-  const b = req.body || {};
-  const { error } = await supabase.from('members').update({
-    full_name: (b.full_name || '').trim(),
-    gender: b.gender || 'Male',
-    phone: (b.phone || '').trim() || null,
-    whatsapp: (b.whatsapp || b.phone || '').trim() || null,
-    residence: (b.residence || '').trim() || null,
-    family_name: (b.family_name || '').trim() || null,
-    marital_status: b.marital_status || 'Single',
-    age_group: b.age_group || 'Adult',
-    baptized: b.baptized === 'yes',
-    married_group: (b.married_group || '').trim() || null,
-    class_name: (b.class_name || '').trim() || null
-  }).eq('id', req.params.id);
-
-  if (error) return res.status(500).send(`Failed to update member: ${error.message}. <a href="/admin/attendance">Back</a>`);
-  return res.redirect('/admin/attendance?saved=1#panel-members');
-});
-
-app.post('/admin/members/delete/:id', requireRole(['attendance', 'admin']), async (req, res) => {
-  const ajax = isAjaxRequest(req);
-  const { error } = await supabase.from('members').delete().eq('id', req.params.id);
-  if (error) {
-    return ajax
-      ? res.status(500).json({ ok: false, error: error.message })
-      : res.status(500).send(`Failed to delete member: ${error.message}. <a href="/admin/attendance">Back</a>`);
-  }
-  return ajax
-    ? res.json({ ok: true, id: req.params.id })
-    : res.redirect('/admin/attendance?saved=1#panel-members');
-});
-
 // --- AUTH ---
 
 app.get('/admin/login', async (req, res) => {
@@ -448,7 +581,8 @@ app.get('/admin/dashboard', requireRole(['admin']), async (req, res) => {
     { data: ministries },
     { data: resources },
     { data: flyers },
-    { data: media }
+    { data: media },
+    { data: messages }
   ] = await Promise.all([
     getSiteGlobals(),
     supabase.from('hero_slides').select('*').order('sort_order', { ascending: true }),
@@ -461,7 +595,8 @@ app.get('/admin/dashboard', requireRole(['admin']), async (req, res) => {
     supabase.from('ministries').select('*').order('name', { ascending: true }),
     supabase.from('resources_dev').select('*').order('created_at', { ascending: false }),
     supabase.from('event_flyers').select('*').order('event_date', { ascending: true }),
-    supabase.from('media_links').select('*').order('created_at', { ascending: false })
+    supabase.from('media_links').select('*').order('created_at', { ascending: false }),
+    supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(100)
   ]);
 
   res.render('admin/dashboard', {
@@ -477,11 +612,62 @@ app.get('/admin/dashboard', requireRole(['admin']), async (req, res) => {
     ministries: ministries || [],
     resources: resources || [],
     flyers: flyers || [],
-    media: media || []
+    media: media || [],
+    messages: messages || [],
+    saved: req.query.saved === '1'
   });
 });
 
-// Edit-only leadership / card assignment (requires existing member_id)
+app.post('/admin/leaders/assign', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
+  const b = req.body || {};
+  if (!b.member_id) return res.redirect('/admin/dashboard');
+
+  const updates = {
+    phone: (b.phone || '').trim() || null,
+    email: (b.email || '').trim() || null,
+    bio: (b.bio || '').trim() || null,
+    show_phone: b.show_phone === 'on',
+    show_whatsapp: b.show_whatsapp === 'on',
+    show_email: b.show_email === 'on'
+  };
+
+  if (b.leader_role === 'elder') {
+    updates.is_elder = true;
+    updates.elder_title = (b.title || 'Elder').trim();
+  } else {
+    updates.is_deaconry = true;
+    updates.deaconry_role = (b.title || 'Deacon').trim();
+  }
+
+  const uploadedPhoto = await uploadAvatarToSupabase(req.file);
+  if (uploadedPhoto) updates.photo_url = uploadedPhoto;
+
+  const { error } = await supabase.from('members').update(updates).eq('id', b.member_id);
+  if (error) return res.status(500).send(`Failed to assign leader: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
+});
+
+app.post('/admin/leaders/update/:id', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
+  const { full_name, title, phone, email, bio } = req.body || {};
+  const { data: existing } = await supabase.from('members').select('is_elder').eq('id', req.params.id).single();
+
+  const payload = {
+    full_name: (full_name || '').trim(),
+    phone: (phone || '').trim() || null,
+    email: (email || '').trim() || null,
+    bio: (bio || '').trim() || null
+  };
+  if (existing?.is_elder) payload.elder_title = (title || 'Elder').trim();
+  else payload.deaconry_role = (title || 'Deacon').trim();
+
+  const photoUrl = await uploadAvatarToSupabase(req.file);
+  if (photoUrl) payload.photo_url = photoUrl;
+
+  const { error } = await supabase.from('members').update(payload).eq('id', req.params.id);
+  if (error) return res.status(500).send(`Failed to update leader: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
+});
+
 app.post('/admin/leadership/assign', requireRole(['admin']), async (req, res) => {
   const { member_id, role, card_title, card_bio, is_visible } = req.body || {};
   if (!member_id) {
@@ -512,8 +698,6 @@ app.post('/admin/leadership/assign', requireRole(['admin']), async (req, res) =>
   return res.redirect('/admin/dashboard?saved=1');
 });
 
-// --- BRANDING & SLIDES ---
-
 app.post('/admin/brand/update', requireRole(['admin']), upload.fields([
   { name: 'logo_file', maxCount: 1 },
   { name: 'pastor_photo_file', maxCount: 1 }
@@ -538,7 +722,7 @@ app.post('/admin/brand/update', requireRole(['admin']), upload.fields([
 
   const { error } = await supabase.from('church_settings').upsert([updates]);
   if (error) return res.status(500).send(`Failed to update branding: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/slides/add', requireRole(['admin']), upload.single('slide_file'), async (req, res) => {
@@ -552,19 +736,33 @@ app.post('/admin/slides/add', requireRole(['admin']), upload.single('slide_file'
     headline: body.headline || 'Welcome Home to Bethel SDA Church Kyanja',
     subtitle: body.subtitle || '',
     cta_text: body.cta_text || 'Plan a Visit',
-    cta_link: body.cta_link || '/admin/attendance'
+    cta_link: body.cta_link || '/register'
   }]);
 
   if (error) return res.status(500).send(`Failed to add slide: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
+});
+
+app.post('/admin/slides/update/:id', requireRole(['admin']), upload.single('slide_file'), async (req, res) => {
+  const { headline, subtitle, cta_text, cta_link, image_url } = req.body || {};
+  const uploaded = await uploadAvatarToSupabase(req.file);
+  const { error } = await supabase.from('hero_slides').update({
+    headline,
+    subtitle,
+    cta_text,
+    cta_link,
+    image_url: uploaded || image_url
+  }).eq('id', req.params.id);
+  if (error) return res.status(500).send(`Failed to update slide: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/slides/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('hero_slides').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
-// --- TREASURY & MOMO CODES ---
+// --- TREASURY PORTAL ---
 
 app.get('/admin/treasury', requireRole(['treasury', 'admin']), async (req, res) => {
   const [globals, { data: tithes, error }] = await Promise.all([
@@ -573,22 +771,32 @@ app.get('/admin/treasury', requireRole(['treasury', 'admin']), async (req, res) 
   ]);
 
   if (error) return res.status(500).send(`Treasury DB Error: ${error.message}`);
+
+  const mtnMerchant = globals.settings.mtn_merchant_code || process.env.MTN_MERCHANT_CODE || '54096340';
+  const airtelMerchant = globals.settings.airtel_merchant_code || process.env.AIRTEL_MERCHANT_CODE || 'Coming Soon';
+  const rows = tithes || [];
+
   res.render('admin/treasury', {
-    title: 'Treasury Report | Bethel SDA Kyanja',
+    title: 'Treasury Portal | Bethel SDA Kyanja',
     ...globals,
-    tithes: tithes || [],
+    tithes: rows,
+    envelopes: rows,
     codesSaved: req.query.codes_saved === '1',
-    mtnMerchant: globals.settings.mtn_merchant_code || process.env.MTN_MERCHANT_CODE || 'YOUR_MTN_CODE',
-    airtelMerchant: globals.settings.airtel_merchant_code || process.env.AIRTEL_MERCHANT_CODE || 'YOUR_AIRTEL_CODE'
+    mtnMerchant,
+    airtelMerchant,
+    codes: { mtn_code: mtnMerchant, airtel_code: airtelMerchant }
   });
 });
 
 app.post('/admin/treasury/codes', requireRole(['treasury', 'admin']), async (req, res) => {
   const body = req.body || {};
+  const mtnCode = (body.mtn_merchant_code || body.mtn_code || '').trim() || '54096340';
+  const airtelCode = (body.airtel_merchant_code || body.airtel_code || '').trim() || 'Coming Soon';
+
   const { error } = await supabase.from('church_settings').upsert([{
     id: 1,
-    mtn_merchant_code: (body.mtn_merchant_code || '').trim() || 'YOUR_MTN_CODE',
-    airtel_merchant_code: (body.airtel_merchant_code || '').trim() || 'YOUR_AIRTEL_CODE',
+    mtn_merchant_code: mtnCode,
+    airtel_merchant_code: airtelCode,
     updated_at: new Date().toISOString()
   }]);
 
@@ -596,7 +804,7 @@ app.post('/admin/treasury/codes', requireRole(['treasury', 'admin']), async (req
   res.redirect('/admin/treasury?codes_saved=1');
 });
 
-// --- ROSTER ---
+// --- ROSTER, FAMILIES, ELDERS, DEACONS ---
 
 app.post('/admin/roster/add', requireRole(['admin']), async (req, res) => {
   const { member_id, role_type, sabbath_date, notes } = req.body || {};
@@ -604,29 +812,43 @@ app.post('/admin/roster/add', requireRole(['admin']), async (req, res) => {
     member_id, role_type, sabbath_date, notes: notes || null
   }]);
   if (error) return res.status(500).send(`Failed to add to roster: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
+});
+
+app.post('/admin/roster/update/:id', requireRole(['admin']), async (req, res) => {
+  const { sabbath_date, role_type, notes } = req.body || {};
+  const { error } = await supabase.from('quarterly_duty_roster').update({
+    sabbath_date, role_type, notes: notes || null
+  }).eq('id', req.params.id);
+  if (error) return res.status(500).send(`Failed to update roster: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/roster/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('quarterly_duty_roster').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
-
-// --- FAMILIES ---
 
 app.post('/admin/families/add', requireRole(['admin']), async (req, res) => {
   const { name, description } = req.body || {};
   const { error } = await supabase.from('church_families').insert([{ name: (name || '').trim(), description: description || null }]);
   if (error) return res.status(500).send(`Failed to add family: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
+});
+
+app.post('/admin/families/update/:id', requireRole(['admin']), async (req, res) => {
+  const { name, description } = req.body || {};
+  const { error } = await supabase.from('church_families').update({
+    name: (name || '').trim(), description: description || null
+  }).eq('id', req.params.id);
+  if (error) return res.status(500).send(`Failed to update family: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/families/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('church_families').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
-
-// --- ELDERS CRUD ---
 
 app.post('/admin/elders/add', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
   const body = req.body || {};
@@ -650,7 +872,7 @@ app.post('/admin/elders/add', requireRole(['admin']), upload.single('photo_file'
   }]);
 
   if (error) return res.status(500).send(`Failed to add elder: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/elders/update/:id', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
@@ -672,16 +894,14 @@ app.post('/admin/elders/update/:id', requireRole(['admin']), upload.single('phot
 
   const { error } = await supabase.from('members').update(updates).eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to update elder: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/elders/delete/:id', requireRole(['admin']), async (req, res) => {
   const { error } = await supabase.from('members').delete().eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to delete elder: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
-
-// --- DEACONS CRUD ---
 
 app.post('/admin/deacons/add', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
   const body = req.body || {};
@@ -699,7 +919,7 @@ app.post('/admin/deacons/add', requireRole(['admin']), upload.single('photo_file
     is_deaconry: true
   }]);
   if (error) return res.status(500).send(`Failed to add deacon: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/deacons/update/:id', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
@@ -715,25 +935,35 @@ app.post('/admin/deacons/update/:id', requireRole(['admin']), upload.single('pho
 
   const { error } = await supabase.from('members').update(updates).eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to update deacon: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/deacons/delete/:id', requireRole(['admin']), async (req, res) => {
   const { error } = await supabase.from('members').delete().eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to delete deacon: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
-// --- DEPARTMENTS CRUD ---
+// --- DEPARTMENTS, MINISTRIES, RESOURCES ---
 
-app.post('/admin/departments/add', requireRole(['admin']), async (req, res) => {
-  const { name, elder_in_charge_id } = req.body || {};
+app.post('/admin/departments/add', requireRole(['admin']), upload.single('head_photo_file'), async (req, res) => {
+  const body = req.body || {};
+  const headPhoto = await uploadAvatarToSupabase(req.file);
   const { error } = await supabase.from('departments').insert([{
-    name: (name || '').trim(),
-    elder_in_charge_id: elder_in_charge_id || null
+    name: (body.name || '').trim(),
+    elder_in_charge_id: body.elder_in_charge_id || null,
+    head_name: (body.head_name || '').trim() || null,
+    head_email: (body.head_email || '').trim() || null,
+    head_phone: (body.head_phone || '').trim() || null,
+    head_whatsapp: (body.head_whatsapp || '').trim() || null,
+    head_message: (body.head_message || '').trim() || null,
+    head_photo_url: headPhoto || null,
+    show_email: body.show_email === 'on',
+    show_phone: body.show_phone === 'on',
+    show_whatsapp: body.show_whatsapp === 'on'
   }]);
   if (error) return res.status(500).send(`Failed to add department: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/departments/update/:id', requireRole(['admin']), upload.single('head_photo_file'), async (req, res) => {
@@ -759,37 +989,41 @@ app.post('/admin/departments/update/:id', requireRole(['admin']), upload.single(
 
   const { error } = await supabase.from('departments').update(updates).eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to update department: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/departments/delete/:id', requireRole(['admin']), async (req, res) => {
   const { error } = await supabase.from('departments').delete().eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to delete department: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
-
-// --- MINISTRIES CRUD ---
 
 app.post('/admin/ministries/add', requireRole(['admin']), upload.single('image_file'), async (req, res) => {
   const body = req.body || {};
   const image_url = await uploadAvatarToSupabase(req.file);
   const { error } = await supabase.from('ministries').insert([{
     name: (body.name || '').trim(),
+    head_name: (body.head_name || '').trim() || null,
     description: (body.description || '').trim() || null,
     meeting_time: (body.meeting_time || '').trim() || null,
+    contact_phone: (body.contact_phone || '').trim() || null,
+    contact_whatsapp: (body.contact_whatsapp || '').trim() || null,
     contact_email: (body.contact_email || '').trim() || null,
     image_url: image_url || null
   }]);
   if (error) return res.status(500).send(`Failed to add ministry: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/ministries/update/:id', requireRole(['admin']), upload.single('image_file'), async (req, res) => {
   const body = req.body || {};
   const updates = {
     name: (body.name || '').trim(),
+    head_name: (body.head_name || '').trim() || null,
     description: (body.description || '').trim() || null,
     meeting_time: (body.meeting_time || '').trim() || null,
+    contact_phone: (body.contact_phone || '').trim() || null,
+    contact_whatsapp: (body.contact_whatsapp || '').trim() || null,
     contact_email: (body.contact_email || '').trim() || null
   };
   const image_url = await uploadAvatarToSupabase(req.file);
@@ -797,68 +1031,104 @@ app.post('/admin/ministries/update/:id', requireRole(['admin']), upload.single('
 
   const { error } = await supabase.from('ministries').update(updates).eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to update ministry: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/ministries/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('ministries').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
-// --- DEVELOPMENT & RESOURCES CRUD ---
-
-app.post('/admin/resources/add', requireRole(['admin']), upload.single('image_file'), async (req, res) => {
+app.post('/admin/resources/add', requireRole(['admin']), resourceUpload, async (req, res) => {
   const body = req.body || {};
-  const image_url = await uploadAvatarToSupabase(req.file);
+  const isDevProject = String(body.category || '').trim() === 'Development Project';
+  const files = req.files?.image_files || [];
+  const galleryUrls = [];
+
+  for (const f of files) {
+    const url = await uploadFileToBucket(f, 'avatars', 'project');
+    if (url) galleryUrls.push(url);
+  }
+
+  const docFile = req.files?.resource_file?.[0];
+  const fileUrl = docFile ? await uploadFileToBucket(docFile, 'resources', 'doc') : null;
+
   const { error } = await supabase.from('resources_dev').insert([{
     title: (body.title || '').trim(),
     category: body.category || 'Development Project',
     summary: body.summary || null,
-    target_amount: Number(body.target_amount) || null,
+    target_amount: isDevProject ? (Number(body.target_amount) || null) : null,
     resource_url: body.resource_url || null,
-    image_url: image_url || null
+    image_url: galleryUrls[0] || null,
+    gallery_urls: galleryUrls,
+    file_url: fileUrl,
+    file_name: docFile ? docFile.originalname : null
   }]);
   if (error) return res.status(500).send(`Failed to add resource: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
-app.post('/admin/resources/update/:id', requireRole(['admin']), upload.single('image_file'), async (req, res) => {
+app.post('/admin/resources/update/:id', requireRole(['admin']), resourceUpload, async (req, res) => {
   const body = req.body || {};
+  const isDevProject = String(body.category || '').trim() === 'Development Project';
   const updates = {
     title: (body.title || '').trim(),
     category: body.category || 'Development Project',
     summary: body.summary || null,
-    target_amount: Number(body.target_amount) || null,
+    target_amount: isDevProject ? (Number(body.target_amount) || null) : null,
     resource_url: body.resource_url || null
   };
-  const image_url = await uploadAvatarToSupabase(req.file);
-  if (image_url) updates.image_url = image_url;
+
+  const files = req.files?.image_files || [];
+  if (files.length > 0) {
+    const galleryUrls = [];
+    for (const f of files) {
+      const url = await uploadFileToBucket(f, 'avatars', 'project');
+      if (url) galleryUrls.push(url);
+    }
+    updates.gallery_urls = galleryUrls;
+    updates.image_url = galleryUrls[0];
+  }
+
+  const docFile = req.files?.resource_file?.[0];
+  if (docFile) {
+    const fileUrl = await uploadFileToBucket(docFile, 'resources', 'doc');
+    if (fileUrl) {
+      updates.file_url = fileUrl;
+      updates.file_name = docFile.originalname;
+    }
+  }
 
   const { error } = await supabase.from('resources_dev').update(updates).eq('id', req.params.id);
   if (error) return res.status(500).send(`Failed to update resource: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/resources/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('resources_dev').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
-// --- SETTINGS & SCHEDULE ---
+// --- SETTINGS, SCHEDULE, MEDIA, FLYERS, GALLERIES ---
 
 app.post('/admin/settings/update', requireRole(['admin']), async (req, res) => {
-  const { pastor_whatsapp, facebook_url, youtube_url, instagram_url, tiktok_url } = req.body || {};
+  const { pastor_whatsapp, facebook_url, youtube_url, instagram_url, tiktok_url, x_url, x_handle } = req.body || {};
   const cleanPhone = (pastor_whatsapp || '').replace(/[^0-9]/g, '');
+  const normalizedX = normalizeXUrl(x_url || x_handle);
 
   const { error } = await supabase.from('church_settings').upsert([{
     id: 1,
     pastor_whatsapp: cleanPhone || '256700000000',
-    facebook_url, youtube_url, instagram_url, tiktok_url,
+    facebook_url,
+    youtube_url,
+    instagram_url,
+    tiktok_url,
+    x_url: normalizedX,
     updated_at: new Date().toISOString()
   }]);
 
   if (error) return res.status(500).send(`Failed to save settings: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/schedule/add', requireRole(['admin']), async (req, res) => {
@@ -867,21 +1137,24 @@ app.post('/admin/schedule/add', requireRole(['admin']), async (req, res) => {
     program_title, schedule_day, time_slot, sort_order: Number(sort_order) || 10
   }]);
   if (error) return res.status(500).send(`Failed to add program: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/schedule/update/:id', requireRole(['admin']), async (req, res) => {
-  const { program_title, schedule_day, time_slot } = req.body || {};
-  await supabase.from('fellowship_schedule').update({ program_title, schedule_day, time_slot }).eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  const { program_title, schedule_day, time_slot, sort_order } = req.body || {};
+  await supabase.from('fellowship_schedule').update({
+    program_title,
+    schedule_day,
+    time_slot,
+    sort_order: Number(sort_order) || 10
+  }).eq('id', req.params.id);
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/schedule/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('fellowship_schedule').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
-
-// --- PROMOTE MEMBER ---
 
 app.post('/admin/members/promote', requireRole(['admin']), upload.single('photo_file'), async (req, res) => {
   const body = req.body || {};
@@ -903,10 +1176,8 @@ app.post('/admin/members/promote', requireRole(['admin']), upload.single('photo_
 
   const { error } = await supabase.from('members').update(updates).eq('id', body.member_id);
   if (error) return res.status(500).send(`Promote error: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
-
-// --- FLYERS, MEDIA & GALLERIES (WITH DELETE) ---
 
 app.post('/admin/flyers/add', requireRole(['admin']), upload.single('flyer_file'), async (req, res) => {
   try {
@@ -927,15 +1198,25 @@ app.post('/admin/flyers/add', requireRole(['admin']), upload.single('flyer_file'
     }]);
 
     if (error) return res.status(500).send(`Failed to publish flyer: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-    return res.redirect('/admin/dashboard');
+    return res.redirect('/admin/dashboard?saved=1');
   } catch (err) {
     return res.status(500).send(`Flyer upload error: ${err.message}. <a href="/admin/dashboard">Back</a>`);
   }
 });
 
+app.post('/admin/flyers/update/:id', requireRole(['admin']), upload.single('flyer_file'), async (req, res) => {
+  const { title, event_date, description } = req.body || {};
+  const uploaded = await uploadAvatarToSupabase(req.file);
+  const updates = { title, event_date: event_date || null, description: description || null };
+  if (uploaded) updates.image_url = uploaded;
+  const { error } = await supabase.from('event_flyers').update(updates).eq('id', req.params.id);
+  if (error) return res.status(500).send(`Failed to update flyer: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
+});
+
 app.post('/admin/flyers/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('event_flyers').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/media/add', requireRole(['admin']), async (req, res) => {
@@ -944,12 +1225,21 @@ app.post('/admin/media/add', requireRole(['admin']), async (req, res) => {
     title, category, youtube_url, embed_id, featured: featured === 'on'
   }]);
   if (error) return res.status(500).send(`Failed to publish media: ${error.message}. <a href="/admin/dashboard">Back</a>`);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
+});
+
+app.post('/admin/media/update/:id', requireRole(['admin']), async (req, res) => {
+  const { title, category, youtube_url, embed_id } = req.body || {};
+  const { error } = await supabase.from('media_links').update({
+    title, category, youtube_url: youtube_url || null, embed_id: embed_id || null
+  }).eq('id', req.params.id);
+  if (error) return res.status(500).send(`Failed to update media: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/media/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('media_links').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/galleries/add', requireRole(['admin']), async (req, res) => {
@@ -961,15 +1251,25 @@ app.post('/admin/galleries/add', requireRole(['admin']), async (req, res) => {
     }]);
     if (error) return res.status(500).send(`Failed to publish album: ${error.message}. <a href="/admin/dashboard">Back</a>`);
   }
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
+});
+
+app.post('/admin/galleries/update/:id', requireRole(['admin']), async (req, res) => {
+  const { title, sabbath_date, drive_folder_url } = req.body || {};
+  const drive_folder_id = extractDriveFolderId(drive_folder_url);
+  const { error } = await supabase.from('sabbath_galleries').update({
+    title, sabbath_date: sabbath_date || null, drive_folder_url, drive_folder_id
+  }).eq('id', req.params.id);
+  if (error) return res.status(500).send(`Failed to update album: ${error.message}. <a href="/admin/dashboard">Back</a>`);
+  res.redirect('/admin/dashboard?saved=1');
 });
 
 app.post('/admin/galleries/delete/:id', requireRole(['admin']), async (req, res) => {
   await supabase.from('sabbath_galleries').delete().eq('id', req.params.id);
-  res.redirect('/admin/dashboard');
+  res.redirect('/admin/dashboard?saved=1');
 });
 
-// --- ATTENDANCE (STANDALONE PORTAL) ---
+// --- ATTENDANCE PORTAL ---
 
 app.get('/admin/attendance', requireRole(['attendance', 'admin']), async (req, res) => {
   const [
@@ -1011,7 +1311,6 @@ app.get('/admin/attendance', requireRole(['attendance', 'admin']), async (req, r
   });
 });
 
-// Portal-only member creation (JSON-safe for AJAX calls + duplicate protection)
 app.post('/admin/attendance/members', requireRole(['attendance', 'admin']), async (req, res) => {
   const ajax = isAjaxRequest(req);
   try {
@@ -1090,7 +1389,6 @@ app.post('/admin/attendance/members', requireRole(['attendance', 'admin']), asyn
   }
 });
 
-// Check-in toggle persisted in member_checkins
 app.post('/admin/attendance/checkin', requireRole(['attendance', 'admin']), async (req, res) => {
   try {
     const { member_id, sabbath_date, checked } = req.body || {};
@@ -1139,6 +1437,39 @@ app.post('/admin/attendance', requireRole(['attendance', 'admin']), async (req, 
 
   if (error) return res.status(500).send(`Failed to save attendance: ${error.message}`);
   res.redirect('/admin/attendance?saved=1');
+});
+
+app.post('/admin/members/update/:id', requireRole(['attendance', 'admin']), async (req, res) => {
+  const b = req.body || {};
+  const { error } = await supabase.from('members').update({
+    full_name: (b.full_name || '').trim(),
+    gender: b.gender || 'Male',
+    phone: (b.phone || '').trim() || null,
+    whatsapp: (b.whatsapp || b.phone || '').trim() || null,
+    residence: (b.residence || '').trim() || null,
+    family_name: (b.family_name || '').trim() || null,
+    marital_status: b.marital_status || 'Single',
+    age_group: b.age_group || 'Adult',
+    baptized: b.baptized === 'yes',
+    married_group: (b.married_group || '').trim() || null,
+    class_name: (b.class_name || '').trim() || null
+  }).eq('id', req.params.id);
+
+  if (error) return res.status(500).send(`Failed to update member: ${error.message}. <a href="/admin/attendance">Back</a>`);
+  return res.redirect('/admin/attendance?saved=1#panel-members');
+});
+
+app.post('/admin/members/delete/:id', requireRole(['attendance', 'admin']), async (req, res) => {
+  const ajax = isAjaxRequest(req);
+  const { error } = await supabase.from('members').delete().eq('id', req.params.id);
+  if (error) {
+    return ajax
+      ? res.status(500).json({ ok: false, error: error.message })
+      : res.status(500).send(`Failed to delete member: ${error.message}. <a href="/admin/attendance">Back</a>`);
+  }
+  return ajax
+    ? res.json({ ok: true, id: req.params.id })
+    : res.redirect('/admin/attendance?saved=1#panel-members');
 });
 
 if (require.main === module) {

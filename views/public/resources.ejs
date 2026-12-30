@@ -1,35 +1,823 @@
 <%- include('../partials/header') %>
 
-<main class="container" style="text-align: center;">
-  <div class="section-header">
-    <h2>Development &amp; Resources</h2>
-    <p style="color: var(--muted);">Ongoing church development projects and downloadable resources.</p>
-  </div>
+<%
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _items = (typeof items !== 'undefined' && Array.isArray(items)) ? items : [];
+  const rawWa = String(_settings.pastor_whatsapp || '256700000000').replace(/[^0-9]/g, '') || '256700000000';
 
-  <% if (!items || items.length === 0) { %>
-    <div class="card" style="max-width: 520px; margin: 0 auto;">
-      <p style="color: var(--muted);">No projects or resources published yet. Add them in the Leader Portal.</p>
+  const formatUgx = function(amount) {
+    const num = Number(amount);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    return 'UGX ' + Math.round(num).toLocaleString('en-US');
+  };
+
+  const detectCategoryKey = function(categoryText) {
+    const lower = String(categoryText || '').toLowerCase();
+    if (lower.includes('study') || lower.includes('bible') || lower.includes('sabbath') || lower.includes('lesson')) return 'study';
+    if (lower.includes('dev') || lower.includes('project') || lower.includes('build')) return 'development';
+    if (lower.includes('guide') || lower.includes('manual') || lower.includes('policy') || lower.includes('doc')) return 'guides';
+    return 'general';
+  };
+
+  const parseGallery = function(item) {
+    let urls = [];
+    if (Array.isArray(item.gallery_urls)) {
+      urls = item.gallery_urls;
+    } else if (typeof item.gallery_urls === 'string' && item.gallery_urls.trim()) {
+      try {
+        const parsed = JSON.parse(item.gallery_urls);
+        if (Array.isArray(parsed)) urls = parsed;
+      } catch (_) {
+        urls = item.gallery_urls.split(',').map(s => s.trim()).filter(Boolean);
+      }
+    }
+    urls = urls.map(u => String(u || '').trim()).filter(Boolean);
+    if (!urls.length && item.image_url) urls = [String(item.image_url).trim()];
+    return Array.from(new Set(urls));
+  };
+
+  const resolveDocUrl = function(item) {
+    const candidates = [item.file_url, item.document_url, item.pdf_url, item.resource_url];
+    for (const c of candidates) {
+      if (typeof c === 'string' && c.trim()) return c.trim();
+    }
+    return '';
+  };
+%>
+
+<style>
+  :root {
+    --res-navy: #071a31;
+    --res-navy-2: #0d2742;
+    --res-gold: #d9ad55;
+    --res-gold-bright: #efc66e;
+    --res-gold-deep: #a9822f;
+    --res-cream: #fbf8f1;
+    --res-surface: #ffffff;
+    --res-ink: #0f233c;
+    --res-muted: #556273;
+    --res-border: rgba(217, 173, 85, 0.28);
+    --res-display: 'Playfair Display', Georgia, serif;
+    --res-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  .res-page {
+    font-family: var(--res-body);
+    color: var(--res-ink);
+    background: var(--res-cream);
+    min-height: 60vh;
+  }
+
+  .res-hero {
+    background:
+      radial-gradient(circle at 84% 20%, rgba(239, 198, 110, 0.18), transparent 44%),
+      linear-gradient(135deg, var(--res-navy) 0%, var(--res-navy-2) 100%);
+    color: #ffffff;
+    padding: 72px 28px 64px;
+    border-bottom: 3px solid var(--res-gold);
+  }
+  .res-hero-inner {
+    max-width: 1184px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .res-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--res-gold-bright);
+    margin-bottom: 14px;
+  }
+  .res-hero h1 {
+    font-family: var(--res-display);
+    font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+    line-height: 1.12;
+    margin: 0 0 16px;
+    color: #ffffff;
+  }
+  .res-hero p {
+    margin: 0 0 26px;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 1rem;
+    line-height: 1.75;
+    max-width: 620px;
+  }
+  .res-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .res-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--res-gold) 0%, var(--res-gold-bright) 100%);
+    color: var(--res-navy);
+    font-weight: 800;
+    font-size: 0.88rem;
+    text-decoration: none;
+    border: 0;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .res-btn-gold:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(217, 173, 85, 0.35);
+  }
+  .res-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(239, 198, 110, 0.55);
+    color: var(--res-gold-bright);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .res-btn-ghost:hover {
+    background: rgba(217, 173, 85, 0.14);
+  }
+
+  .res-summary-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--res-border);
+    border-radius: 16px;
+    padding: 24px;
+    display: grid;
+    gap: 14px;
+  }
+  .res-summary-card h2 {
+    font-family: var(--res-display);
+    font-size: 1.2rem;
+    color: var(--res-gold-bright);
+    margin: 0 0 4px;
+  }
+  .res-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(239, 198, 110, 0.18);
+    font-size: 0.9rem;
+  }
+  .res-summary-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .res-summary-row span {
+    color: rgba(255, 255, 255, 0.8);
+  }
+  .res-summary-row strong {
+    color: var(--res-gold-bright);
+    font-family: var(--res-display);
+    font-size: 1.15rem;
+  }
+
+  .res-container {
+    max-width: 1184px;
+    margin: 0 auto;
+    padding: 56px 28px 68px;
+  }
+  .res-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .res-filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .res-filter-btn {
+    border: 1px solid var(--res-border);
+    background: var(--res-surface);
+    color: var(--res-navy);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .res-filter-btn.is-active,
+  .res-filter-btn:hover {
+    background: var(--res-navy);
+    color: var(--res-gold-bright);
+    border-color: var(--res-navy);
+  }
+  .res-search-wrap {
+    position: relative;
+    min-width: 260px;
+    flex: 0 1 320px;
+  }
+  .res-search-wrap i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--res-gold-deep);
+    font-size: 0.86rem;
+    pointer-events: none;
+  }
+  .res-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px 10px 38px;
+    border-radius: 999px;
+    border: 1px solid var(--res-border);
+    background: var(--res-surface);
+    color: var(--res-ink);
+    font-family: var(--res-body);
+    font-size: 0.88rem;
+    outline: none;
+  }
+  .res-search-input:focus {
+    border-color: var(--res-gold);
+    box-shadow: 0 0 0 3px rgba(217, 173, 85, 0.18);
+  }
+
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .res-card {
+    background: var(--res-surface);
+    border: 1px solid #e7e0d0;
+    border-top: 3px solid var(--res-gold);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 28px rgba(7, 26, 49, 0.06);
+  }
+
+  /* Auto-scrolling carousel */
+  .res-carousel {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: var(--res-navy);
+    overflow: hidden;
+  }
+  .res-carousel-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .res-carousel-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+  }
+  .res-carousel-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .res-carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 0;
+    background: rgba(7, 26, 49, 0.72);
+    color: var(--res-gold-bright);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 0.78rem;
+  }
+  .res-carousel-btn.prev { left: 8px; }
+  .res-carousel-btn.next { right: 8px; }
+  .res-carousel-dots {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 5px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgba(7, 26, 49, 0.58);
+  }
+  .res-carousel-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+  }
+  .res-carousel-dot.is-active {
+    width: 16px;
+    background: var(--res-gold-bright);
+  }
+
+  .res-card-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--res-gold-bright);
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--res-navy) 0%, var(--res-navy-2) 100%);
+  }
+  .res-card-body {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .res-badge {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(217, 173, 85, 0.16);
+    color: var(--res-gold-deep);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .res-card h2 {
+    font-family: var(--res-display);
+    font-size: 1.24rem;
+    color: var(--res-navy);
+    margin: 0 0 10px;
+    line-height: 1.3;
+  }
+  .res-card p {
+    margin: 0 0 16px;
+    color: var(--res-muted);
+    font-size: 0.92rem;
+    line-height: 1.7;
+    flex: 1;
+  }
+  .res-meta {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--res-navy);
+    background: #faf6ed;
+    border: 1px solid #ece3cf;
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 16px;
+  }
+  .res-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .res-link-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background: var(--res-navy);
+    color: var(--res-gold-bright);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .res-link-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--res-border);
+    background: transparent;
+    color: var(--res-navy);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .res-empty {
+    background: var(--res-surface);
+    border: 1px dashed var(--res-border);
+    border-radius: 16px;
+    padding: 48px 24px;
+    text-align: center;
+  }
+  .res-empty h2 {
+    font-family: var(--res-display);
+    color: var(--res-navy);
+    margin: 0 0 10px;
+  }
+  .res-empty p {
+    color: var(--res-muted);
+    margin: 0 0 20px;
+  }
+
+  /* PDF Reader Modal */
+  .res-pdf-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(7, 26, 49, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .res-pdf-modal.is-open { display: flex; }
+  .res-pdf-dialog {
+    width: min(1040px, 100%);
+    height: min(88vh, 860px);
+    background: var(--res-surface);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 2px solid var(--res-gold);
+  }
+  .res-pdf-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: var(--res-navy);
+    color: #fff;
+  }
+  .res-pdf-head h3 {
+    margin: 0;
+    font-family: var(--res-display);
+    font-size: 1.05rem;
+    color: var(--res-gold-bright);
+  }
+  .res-pdf-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .res-pdf-frame {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: #eef2f6;
+  }
+
+  html[data-theme="dark"] .res-page {
+    background: #071526;
+    color: #e8ecf1;
+  }
+  html[data-theme="dark"] .res-filter-btn,
+  html[data-theme="dark"] .res-search-input {
+    background: #13243a;
+    color: #e8ecf1;
+    border-color: #263b54;
+  }
+  html[data-theme="dark"] .res-filter-btn.is-active,
+  html[data-theme="dark"] .res-filter-btn:hover {
+    background: var(--res-gold);
+    color: var(--res-navy);
+    border-color: var(--res-gold);
+  }
+  html[data-theme="dark"] .res-card,
+  html[data-theme="dark"] .res-empty {
+    background: #13243a;
+    border-color: #263b54;
+  }
+  html[data-theme="dark"] .res-card h2,
+  html[data-theme="dark"] .res-empty h2,
+  html[data-theme="dark"] .res-link-secondary {
+    color: #f5f1e8;
+  }
+  html[data-theme="dark"] .res-card p,
+  html[data-theme="dark"] .res-empty p {
+    color: #b7c3d1;
+  }
+  html[data-theme="dark"] .res-meta {
+    background: #0c1b2e;
+    border-color: #263b54;
+    color: var(--res-gold-bright);
+  }
+
+  @media (max-width: 980px) {
+    .res-hero-inner,
+    .res-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 680px) {
+    .res-hero { padding: 52px 18px 46px; }
+    .res-container { padding: 42px 18px 56px; }
+    .res-hero-inner,
+    .res-grid {
+      grid-template-columns: 1fr;
+    }
+    .res-search-wrap {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+  }
+</style>
+
+<main id="main-content" class="res-page">
+  <section class="res-hero">
+    <div class="res-hero-inner">
+      <div>
+        <div class="res-eyebrow"><i class="fa-solid fa-book-open"></i> Church Resources</div>
+        <h1>Study Guides, Downloads &amp; Ministry Tools</h1>
+        <p>
+          Access Sabbath study materials, church guides, and stewardship documents published for
+          the Bethel SDA Church Kyanja family.
+        </p>
+        <div class="res-actions">
+          <a class="res-btn-gold" href="/media"><i class="fa-solid fa-play"></i> Sermons &amp; Media</a>
+          <a class="res-btn-ghost" href="/development">Development Projects</a>
+        </div>
+      </div>
+
+      <aside class="res-summary-card" aria-label="Resources overview">
+        <h2>Library Snapshot</h2>
+        <div class="res-summary-row">
+          <span>Published Items</span>
+          <strong><%= _items.length %></strong>
+        </div>
+        <div class="res-summary-row">
+          <span>Worship Schedule</span>
+          <strong>Saturdays</strong>
+        </div>
+        <div class="res-summary-row">
+          <span>Congregation</span>
+          <strong>Kyanja SDA</strong>
+        </div>
+      </aside>
     </div>
-  <% } else { %>
-    <div class="centered-row">
-      <% items.forEach(item => { %>
-        <article class="simple-card">
-          <% if (item.image_url) { %>
-            <img src="<%= item.image_url %>" alt="<%= item.title %>" class="card-img-fixed" />
-          <% } %>
-          <span class="badge"><%= item.category %></span>
-          <h3 style="margin: 8px 0;"><%= item.title %></h3>
-          <p style="color: var(--muted); font-size: 0.9rem;"><%= item.summary || '' %></p>
-          <% if (item.target_amount) { %>
-            <p style="margin-top: 8px; font-weight: 700;">Target: UGX <%= Number(item.target_amount).toLocaleString() %></p>
-          <% } %>
-          <% if (item.resource_url) { %>
-            <a href="<%= item.resource_url %>" target="_blank" class="btn btn-gold btn-sm" style="margin-top: 10px;">Open Resource</a>
-          <% } %>
-        </article>
-      <% }) %>
+  </section>
+
+  <section class="res-container">
+    <div class="res-toolbar">
+      <div class="res-filter-group" role="tablist" aria-label="Filter resources">
+        <button type="button" class="res-filter-btn is-active" data-filter="all">All</button>
+        <button type="button" class="res-filter-btn" data-filter="study">Bible &amp; Study</button>
+        <button type="button" class="res-filter-btn" data-filter="guides">Guides &amp; Docs</button>
+        <button type="button" class="res-filter-btn" data-filter="development">Development</button>
+        <button type="button" class="res-filter-btn" data-filter="general">General</button>
+      </div>
+
+      <div class="res-search-wrap">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input
+          type="search"
+          id="resSearch"
+          class="res-search-input"
+          placeholder="Search resources by title or topic..."
+          aria-label="Search resources"
+        />
+      </div>
     </div>
-  <% } %>
+
+    <% if (_items.length === 0) { %>
+      <div class="res-empty">
+        <h2>No Resources Published Yet</h2>
+        <p>Add study guides, links, or documents under <strong>Development &amp; Resources</strong> in the admin dashboard.</p>
+        <a class="res-btn-gold" href="/contact">Request a Resource</a>
+      </div>
+    <% } else { %>
+      <div class="res-grid" id="resGrid">
+        <% _items.forEach(function(item) {
+          const catText = String(item.category || 'Resource');
+          const catKey = detectCategoryKey(catText);
+          const targetFormatted = formatUgx(item.target_amount);
+          const gallery = parseGallery(item);
+          const docUrl = resolveDocUrl(item);
+          const isPdf = Boolean(item.file_url) || Boolean(item.pdf_url) || /\.pdf(\?|#|$)/i.test(docUrl);
+          const docLabel = item.file_name || 'Document.pdf';
+          const searchBlob = ((item.title || '') + ' ' + (item.summary || '') + ' ' + catText + ' ' + docLabel).toLowerCase();
+          const waText = encodeURIComponent('Hello Bethel SDA Kyanja, please share more info on: ' + (item.title || 'Church Resource'));
+        %>
+          <article class="res-card" data-category="<%= catKey %>" data-search="<%= searchBlob %>">
+            <div class="res-carousel" data-carousel>
+              <% if (gallery.length > 0) { %>
+                <div class="res-carousel-track">
+                  <% gallery.forEach(function(imgUrl, idx) { %>
+                    <div class="res-carousel-slide">
+                      <img src="<%= imgUrl %>" alt="<%= (item.title || 'Church resource') + ' photo ' + (idx + 1) %>" loading="lazy" />
+                    </div>
+                  <% }); %>
+                </div>
+                <% if (gallery.length > 1) { %>
+                  <button type="button" class="res-carousel-btn prev" aria-label="Previous image"><i class="fa-solid fa-chevron-left"></i></button>
+                  <button type="button" class="res-carousel-btn next" aria-label="Next image"><i class="fa-solid fa-chevron-right"></i></button>
+                  <div class="res-carousel-dots">
+                    <% gallery.forEach(function(_, idx) { %>
+                      <button type="button" class="res-carousel-dot <%= idx === 0 ? 'is-active' : '' %>" data-slide="<%= idx %>" aria-label="Slide <%= idx + 1 %>"></button>
+                    <% }); %>
+                  </div>
+                <% } %>
+              <% } else { %>
+                <div class="res-card-placeholder" aria-hidden="true"><i class="fa-solid fa-file-lines"></i></div>
+              <% } %>
+            </div>
+
+            <div class="res-card-body">
+              <span class="res-badge"><%= catText %></span>
+              <h2><%= item.title || 'Untitled Resource' %></h2>
+              <p><%= item.summary || 'Resource details will be updated by the church administration.' %></p>
+              <% if (targetFormatted) { %>
+                <div class="res-meta">Project Allocation: <%= targetFormatted %></div>
+              <% } %>
+              <div class="res-card-footer">
+                <% if (docUrl) { %>
+                  <% if (isPdf) { %>
+                    <button
+                      type="button"
+                      class="res-link-primary js-read-pdf"
+                      data-pdf-url="<%= docUrl %>"
+                      data-pdf-title="<%= item.title || docLabel %>"
+                    >
+                      <i class="fa-solid fa-file-pdf"></i> Read PDF
+                    </button>
+                    <a class="res-link-secondary" href="<%= docUrl %>" download="<%= docLabel %>" target="_blank" rel="noopener">
+                      <i class="fa-solid fa-download"></i> Download PDF
+                    </a>
+                  <% } else { %>
+                    <a class="res-link-primary" href="<%= docUrl %>" target="_blank" rel="noopener">
+                      Open Resource <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                  <% } %>
+                <% } else { %>
+                  <a class="res-link-primary" href="https://wa.me/<%= rawWa %>?text=<%= waText %>" target="_blank" rel="noopener">
+                    <i class="fab fa-whatsapp"></i> Request Copy
+                  </a>
+                <% } %>
+                <a class="res-link-secondary" href="/contact">Ask Leaders</a>
+              </div>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+      <div class="res-empty" id="resNoMatch" style="display: none; margin-top: 24px;">
+        <h2>No Matching Resources</h2>
+        <p>Try another keyword or switch back to <strong>All</strong> categories.</p>
+      </div>
+    <% } %>
+  </section>
 </main>
+
+<div class="res-pdf-modal" id="resPdfModal" role="dialog" aria-modal="true" aria-labelledby="resPdfTitle">
+  <div class="res-pdf-dialog">
+    <div class="res-pdf-head">
+      <h3 id="resPdfTitle">Document Reader</h3>
+      <div class="res-pdf-actions">
+        <a id="resPdfDownload" class="res-btn-gold" href="#" download target="_blank" rel="noopener">
+          <i class="fa-solid fa-download"></i> Download PDF
+        </a>
+        <button type="button" id="resPdfClose" class="res-link-secondary" style="color:#fff;border-color:rgba(255,255,255,0.35);">
+          Close
+        </button>
+      </div>
+    </div>
+    <iframe id="resPdfFrame" class="res-pdf-frame" title="PDF Viewer"></iframe>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // 1. Auto-scrolling carousels
+    document.querySelectorAll('[data-carousel]').forEach(function (carousel) {
+      const track = carousel.querySelector('.res-carousel-track');
+      const slides = carousel.querySelectorAll('.res-carousel-slide');
+      const dots = carousel.querySelectorAll('.res-carousel-dot');
+      const prevBtn = carousel.querySelector('.res-carousel-btn.prev');
+      const nextBtn = carousel.querySelector('.res-carousel-btn.next');
+      if (!track || slides.length <= 1) return;
+
+      let index = 0;
+      let timer = null;
+
+      function goTo(i) {
+        index = (i + slides.length) % slides.length;
+        track.style.transform = 'translate3d(-' + (index * 100) + '%, 0, 0)';
+        dots.forEach(function (d, idx) { d.classList.toggle('is-active', idx === index); });
+      }
+
+      function start() {
+        stop();
+        timer = setInterval(function () { goTo(index + 1); }, 3600);
+      }
+      function stop() {
+        if (timer) clearInterval(timer);
+      }
+
+      if (prevBtn) prevBtn.addEventListener('click', function () { goTo(index - 1); start(); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { goTo(index + 1); start(); });
+      dots.forEach(function (dot) {
+        dot.addEventListener('click', function () {
+          goTo(Number(dot.getAttribute('data-slide') || 0));
+          start();
+        });
+      });
+
+      carousel.addEventListener('mouseenter', stop);
+      carousel.addEventListener('mouseleave', start);
+      start();
+    });
+
+    // 2. PDF Reader modal
+    const modal = document.getElementById('resPdfModal');
+    const frame = document.getElementById('resPdfFrame');
+    const titleEl = document.getElementById('resPdfTitle');
+    const dlEl = document.getElementById('resPdfDownload');
+    const closeBtn = document.getElementById('resPdfClose');
+
+    document.querySelectorAll('.js-read-pdf').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const url = btn.getAttribute('data-pdf-url');
+        const title = btn.getAttribute('data-pdf-title') || 'Document Reader';
+        if (!url || !modal || !frame) return;
+        titleEl.textContent = title;
+        dlEl.href = url;
+        frame.src = url + '#toolbar=1&navpanes=0';
+        modal.classList.add('is-open');
+      });
+    });
+
+    function closeModal() {
+      if (!modal) return;
+      modal.classList.remove('is-open');
+      if (frame) frame.src = '';
+    }
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+    }
+
+    // 3. Category + Search filtering
+    const buttons = document.querySelectorAll('.res-filter-btn');
+    const searchInput = document.getElementById('resSearch');
+    const cards = Array.from(document.querySelectorAll('#resGrid .res-card'));
+    const emptyMatch = document.getElementById('resNoMatch');
+    if (!cards.length) return;
+
+    let activeFilter = 'all';
+
+    function applyFilters() {
+      const query = String(searchInput ? searchInput.value : '').trim().toLowerCase();
+      let visibleCount = 0;
+
+      cards.forEach(function (card) {
+        const cat = card.getAttribute('data-category');
+        const blob = card.getAttribute('data-search') || '';
+        const matchesCat = activeFilter === 'all' || cat === activeFilter;
+        const matchesQuery = !query || blob.includes(query);
+        const show = matchesCat && matchesQuery;
+        card.style.display = show ? '' : 'none';
+        if (show) visibleCount += 1;
+      });
+
+      if (emptyMatch) {
+        emptyMatch.style.display = visibleCount === 0 ? '' : 'none';
+      }
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeFilter = btn.getAttribute('data-filter') || 'all';
+        buttons.forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        applyFilters();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyFilters);
+    }
+  })();
+</script>
 
 <%- include('../partials/footer') %>

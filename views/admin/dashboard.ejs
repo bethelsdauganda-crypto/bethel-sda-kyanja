@@ -1,451 +1,995 @@
-<%- include('../partials/header') %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Control Center | Bethel SDA Kyanja</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    :root {
+      --adm-bg: #eef2f7;
+      --adm-surface: #ffffff;
+      --adm-surface-2: #f8fafc;
+      --adm-ink: #0f172a;
+      --adm-muted: #475569;
+      --adm-border: #cbd5e1;
+      --adm-primary: #1e1b4b;
+      --adm-accent: #d97706;
+      --adm-accent-soft: #fef3c7;
+      --adm-danger: #b91c1c;
+      --adm-ok: #15803d;
+    }
 
-<style>
-  .portal-shell { max-width: 1280px; margin: 0 auto; padding: 24px 16px; }
-  .portal-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
-  .portal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; padding: 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
-  .portal-tab-btn { border: 1px solid transparent; background: transparent; color: var(--text); padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; }
-  .portal-tab-btn.active { background: var(--gold); color: var(--navy); }
-  .portal-panel { display: none; }
-  .portal-panel.active { display: block; }
-  .workspace-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; align-items: start; }
-  .workspace-3col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; align-items: start; }
-  .dept-row-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: rgba(12, 35, 64, 0.03); }
-  .list-item-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
-</style>
+    [data-theme="dark"] {
+      --adm-bg: #0b1120;
+      --adm-surface: #111827;
+      --adm-surface-2: #1e293b;
+      --adm-ink: #f1f5f9;
+      --adm-muted: #94a3b8;
+      --adm-border: #334155;
+      --adm-primary: #0f172a;
+      --adm-accent: #f59e0b;
+      --adm-accent-soft: rgba(245, 158, 11, 0.16);
+    }
 
-<main class="portal-shell">
-  <div class="portal-topbar">
-    <div>
-      <h1 style="color: var(--text); font-size: 1.65rem;">Leader Portal Workspace</h1>
-      <p style="color: var(--muted); font-size: 0.9rem;">Bethel SDA Kyanja — manage branding, elders, departments, ministries, resources, flyers, and playlists.</p>
-    </div>
-    <div style="display: flex; gap: 8px;">
-      <a href="/admin/logout" class="btn btn-danger btn-sm">Logout</a>
-    </div>
-  </div>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--adm-bg);
+      color: var(--adm-ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
 
-  <div class="portal-tabs" role="tablist">
-    <button type="button" class="portal-tab-btn active" data-tab="tab-branding">Branding &amp; Roster</button>
-    <button type="button" class="portal-tab-btn" data-tab="tab-elders">Elders &amp; Departments</button>
-    <button type="button" class="portal-tab-btn" data-tab="tab-resources">Development &amp; Resources</button>
-    <button type="button" class="portal-tab-btn" data-tab="tab-families">Families, Ministries &amp; Settings</button>
-    <button type="button" class="portal-tab-btn" data-tab="tab-media">Flyers, Sermons &amp; Albums</button>
-  </div>
+    .adm-banner {
+      background: linear-gradient(135deg, #1e1b4b 0%, #1e293b 65%, #312e81 100%);
+      color: #fff;
+      padding: 26px 24px;
+      border-bottom: 4px solid var(--adm-accent);
+    }
+    .adm-banner-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .adm-role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--adm-accent);
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .adm-banner h1 { margin: 0; font-size: 1.65rem; }
+    .adm-banner p { margin: 4px 0 0; color: rgba(255,255,255,0.82); font-size: 0.9rem; }
 
-  <!-- TAB 1: BRANDING, SLIDES, ROSTER & ROLE ASSIGNMENT -->
-  <section id="tab-branding" class="portal-panel active">
-    <div class="workspace-2col" style="margin-bottom: 18px;">
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">1. Church Logo &amp; Pastor's Message</h3>
-        <form action="/admin/brand/update" method="POST" enctype="multipart/form-data">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <div class="form-group"><label>Church Logo</label><input type="file" name="logo_file" accept="image/*" /></div>
-            <div class="form-group"><label>Pastor's Photo</label><input type="file" name="pastor_photo_file" accept="image/*" /></div>
-            <div class="form-group"><label>Pastor's Name</label><input type="text" name="pastor_name" value="<%= (settings && settings.pastor_name) || '' %>" required /></div>
-            <div class="form-group"><label>Pastor's Title</label><input type="text" name="pastor_title" value="<%= (settings && settings.pastor_title) || 'Church Pastor' %>" /></div>
-          </div>
-          <div class="form-group"><label>Message From Our Pastor</label><textarea name="pastor_message" rows="3" required><%= (settings && settings.pastor_message) || '' %></textarea></div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Save Logo &amp; Pastor's Message</button>
-        </form>
+    .adm-portal-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .adm-portal-link {
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      cursor: pointer;
+    }
+    .adm-portal-link.is-active { background: var(--adm-accent); color: #0f172a; border-color: var(--adm-accent); }
+    .adm-portal-link.out { border-color: #fca5a5; color: #fecaca; }
+
+    .adm-container { max-width: 1320px; margin: 22px auto 64px; padding: 0 20px; }
+
+    .adm-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .adm-kpi {
+      background: var(--adm-surface);
+      border: 1px solid var(--adm-border);
+      border-top: 3px solid var(--adm-accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .adm-kpi small { display: block; color: var(--adm-muted); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; }
+    .adm-kpi strong { font-size: 1.45rem; }
+
+    .adm-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .adm-tab {
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--adm-border);
+      background: var(--adm-surface);
+      color: var(--adm-ink);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .adm-tab.is-active { background: #1e1b4b; color: #fde68a; border-color: #1e1b4b; }
+
+    .adm-panel { display: none; }
+    .adm-panel.is-active { display: grid; gap: 20px; }
+
+    .adm-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .adm-card {
+      background: var(--adm-surface);
+      border: 1px solid var(--adm-border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .adm-card h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      border-bottom: 1px solid var(--adm-border);
+      padding-bottom: 10px;
+    }
+
+    .adm-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .adm-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .adm-field-full { grid-column: 1 / -1; }
+    .adm-field.is-hidden { display: none; }
+    .adm-field label { font-size: 0.76rem; font-weight: 700; color: var(--adm-muted); text-transform: uppercase; }
+    .adm-field input, .adm-field select, .adm-field textarea {
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--adm-border);
+      background: var(--adm-surface-2);
+      color: var(--adm-ink);
+      font-size: 0.9rem;
+    }
+    .adm-checks { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.86rem; margin: 6px 0 12px; }
+
+    .adm-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 0;
+      background: var(--adm-accent);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .adm-btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+    .adm-btn-edit { background: #1e3a8a; color: #fff; }
+    .adm-btn-danger { background: var(--adm-danger); color: #fff; }
+    .adm-btn-muted { background: var(--adm-surface-2); color: var(--adm-ink); border: 1px solid var(--adm-border); }
+
+    .adm-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .adm-table-wrap { overflow-x: auto; margin-top: 12px; }
+    .adm-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .adm-table th, .adm-table td { padding: 9px 10px; border-bottom: 1px solid var(--adm-border); text-align: left; vertical-align: middle; }
+    .adm-table th { background: var(--adm-surface-2); font-size: 0.74rem; text-transform: uppercase; color: var(--adm-muted); }
+
+    .adm-thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--adm-border);
+      vertical-align: middle;
+    }
+
+    .adm-notice {
+      background: #dcfce7;
+      color: #14532d;
+      border: 1px solid #86efac;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .adm-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .adm-modal-backdrop.is-open { display: flex; }
+    .adm-modal {
+      background: var(--adm-surface);
+      border: 1px solid var(--adm-border);
+      border-top: 4px solid var(--adm-accent);
+      border-radius: 14px;
+      max-width: 580px;
+      width: 100%;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .adm-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--adm-border);
+    }
+    .adm-modal-head h3 { margin: 0; font-size: 1.05rem; }
+
+    @media (max-width: 900px) {
+      .adm-grid-2, .adm-form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <%
+    const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+    const _slides = (typeof slides !== 'undefined' && Array.isArray(slides)) ? slides : [];
+    const _members = (typeof members !== 'undefined' && Array.isArray(members)) ? members : [];
+    const _departments = (typeof departments !== 'undefined' && Array.isArray(departments)) ? departments : [];
+    const _families = (typeof families !== 'undefined' && Array.isArray(families)) ? families : [];
+    const _roster = (typeof roster !== 'undefined' && Array.isArray(roster)) ? roster : [];
+    const _galleries = (typeof galleries !== 'undefined' && Array.isArray(galleries)) ? galleries : [];
+    const _ministries = (typeof ministries !== 'undefined' && Array.isArray(ministries)) ? ministries : [];
+    const _resources = (typeof resources !== 'undefined' && Array.isArray(resources)) ? resources : [];
+    const _flyers = (typeof flyers !== 'undefined' && Array.isArray(flyers)) ? flyers : [];
+    const _media = (typeof media !== 'undefined' && Array.isArray(media)) ? media : [];
+    const _schedule = (typeof schedule !== 'undefined' && Array.isArray(schedule)) ? schedule : [];
+    const _messages = (typeof messages !== 'undefined' && Array.isArray(messages)) ? messages : [];
+
+    const eldersList = _members.filter(m => m.is_elder);
+    const deaconsList = _members.filter(m => m.is_deaconry);
+    const leaderList = _members.filter(m => m.is_elder || m.is_deaconry);
+    const rawX = String(_settings.x_url || '').replace(/^https?:\/\/(www\.)?(x\.com|twitter\.com)\//i, '').replace(/\/+$/, '');
+    const xHandleDisplay = rawX ? '@' + rawX.replace(/^@+/, '') : '@BethelSDAKyanja';
+  %>
+
+  <header class="adm-banner">
+    <div class="adm-banner-inner">
+      <div>
+        <div class="adm-role-pill"><i class="fa-solid fa-shield-halved"></i> Standalone Admin CMS</div>
+        <h1>Bethel SDA Kyanja — Control Center</h1>
+        <p>Manage website branding, leaders, ministries, resources, media, and inbox messages.</p>
       </div>
+      <nav class="adm-portal-nav">
+        <button type="button" class="adm-portal-link" id="admThemeBtn"><i class="fa-solid fa-moon"></i> Theme</button>
+        <a class="adm-portal-link" href="/" target="_blank" rel="noopener">View Public Site</a>
+        <a class="adm-portal-link out" href="/admin/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
 
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">2. Hero Slideshow Images</h3>
-        <form action="/admin/slides/add" method="POST" enctype="multipart/form-data" style="margin-bottom: 10px;">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div class="form-group"><label>Upload Slide</label><input type="file" name="slide_file" accept="image/*" /></div>
-            <div class="form-group"><label>Or Image URL</label><input type="url" name="image_url" placeholder="https://..." /></div>
-            <div class="form-group"><label>Headline</label><input type="text" name="headline" placeholder="Welcome Home" /></div>
-            <div class="form-group"><label>Button Text</label><input type="text" name="cta_text" value="Plan a Visit" /></div>
-          </div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Add Hero Slide</button>
-        </form>
-        <% (slides || []).forEach(s => { %>
-          <div class="list-item-row">
-            <span style="display: flex; align-items: center; gap: 8px;">
-              <img src="<%= s.image_url %>" style="width: 44px; height: 28px; object-fit: cover; border-radius: 4px;" />
-              <%= s.headline %>
-            </span>
-            <form action="/admin/slides/delete/<%= s.id %>" method="POST"><button type="submit" class="btn btn-danger" style="padding: 2px 7px;">X</button></form>
-          </div>
-        <% }) %>
-      </div>
+  <main class="adm-container">
+    <% if (typeof saved !== 'undefined' && saved) { %>
+      <div class="adm-notice"><i class="fa-solid fa-check-circle"></i> Saved and synced.</div>
+    <% } %>
+
+    <section class="adm-kpis">
+      <div class="adm-kpi"><small>Registered Members</small><strong><%= _members.length %></strong></div>
+      <div class="adm-kpi"><small>Elders / Deaconry</small><strong><%= eldersList.length %> / <%= deaconsList.length %></strong></div>
+      <div class="adm-kpi"><small>Departments</small><strong><%= _departments.length %></strong></div>
+      <div class="adm-kpi"><small>Ministries</small><strong><%= _ministries.length %></strong></div>
+      <div class="adm-kpi"><small>Projects / Res.</small><strong><%= _resources.length %></strong></div>
+      <div class="adm-kpi"><small>Flyers / Media</small><strong><%= _flyers.length %> / <%= _media.length %></strong></div>
+    </section>
+
+    <div class="adm-tabs" role="tablist">
+      <button type="button" class="adm-tab is-active" data-tab="brand">Branding &amp; Settings</button>
+      <button type="button" class="adm-tab" data-tab="leaders">Leadership &amp; Roster</button>
+      <button type="button" class="adm-tab" data-tab="org">Departments &amp; Ministries</button>
+      <button type="button" class="adm-tab" data-tab="content">Development, Flyers &amp; Media</button>
+      <button type="button" class="adm-tab" data-tab="inbox">Families &amp; Inbox</button>
     </div>
 
-    <div class="workspace-2col">
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">3. Quarterly Duty Roster</h3>
-        <form action="/admin/roster/add" method="POST" style="margin-bottom: 10px;">
-          <div style="display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px;">
-            <select name="role_type" required><option value="elder">Elder</option><option value="deaconry">Deaconry</option></select>
-            <select name="member_id" required><% (members || []).forEach(m => { %><option value="<%= m.id %>"><%= m.full_name %></option><% }) %></select>
-            <input type="date" name="sabbath_date" required />
-          </div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%; margin-top: 8px;">Add to Roster</button>
-        </form>
-        <% (roster || []).forEach(r => { %>
-          <div class="list-item-row">
-            <span><strong><%= new Date(r.sabbath_date).toLocaleDateString() %></strong> — <%= r.role_type %>: <%= r.members ? r.members.full_name : 'Unknown' %></span>
-            <form action="/admin/roster/delete/<%= r.id %>" method="POST"><button type="submit" class="btn btn-danger" style="padding: 2px 7px;">X</button></form>
-          </div>
-        <% }) %>
-      </div>
-
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">4. Assign Existing Member Role</h3>
-        <form action="/admin/members/promote" method="POST" enctype="multipart/form-data">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div class="form-group">
-              <label>Select Member</label>
-              <select name="member_id" required>
-                <option value="">-- Choose Member --</option>
-                <% (members || []).forEach(m => { %><option value="<%= m.id %>"><%= m.full_name %></option><% }) %>
-              </select>
+    <!-- TAB 1: BRANDING, SETTINGS, SLIDES & SCHEDULE -->
+    <section class="adm-panel is-active" id="panel-brand">
+      <div class="adm-grid-2">
+        <div class="adm-card">
+          <h2>Branding &amp; Pastor Message</h2>
+          <form method="POST" action="/admin/brand/update" enctype="multipart/form-data">
+            <div class="adm-field"><label>Senior Pastor Name</label><input type="text" name="pastor_name" value="<%= _settings.pastor_name || '' %>" required /></div>
+            <div class="adm-field"><label>Title</label><input type="text" name="pastor_title" value="<%= _settings.pastor_title || '' %>" /></div>
+            <div class="adm-field"><label>Welcome / Pastor Message</label><textarea name="pastor_message" rows="3"><%= _settings.pastor_message || '' %></textarea></div>
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Church Logo</label><input type="file" name="logo_file" accept="image/*" /></div>
+              <div class="adm-field"><label>Pastor Photo</label><input type="file" name="pastor_photo_file" accept="image/*" /></div>
             </div>
-            <div class="form-group"><label>Update Photo</label><input type="file" name="photo_file" accept="image/*" /></div>
-            <div class="form-group">
-              <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="is_elder" style="width: auto;" /> Elder</label>
-              <input type="text" name="elder_title" placeholder="Title" />
-            </div>
-            <div class="form-group">
-              <label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="is_deaconry" style="width: auto;" /> Deaconry</label>
-              <input type="text" name="deaconry_role" placeholder="Role" />
-            </div>
-          </div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Update Member Role</button>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: ELDERS & DEPARTMENTS -->
-  <section id="tab-elders" class="portal-panel">
-    <div class="workspace-2col">
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">5. Elders (Add, Photo, Visibility &amp; Delete)</h3>
-        <form action="/admin/elders/add" method="POST" enctype="multipart/form-data" style="margin-bottom: 14px;">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <input type="text" name="full_name" placeholder="Elder full name *" required />
-            <input type="text" name="elder_title" placeholder="Title (e.g., First Elder)" />
-            <input type="email" name="email" placeholder="Church email" />
-            <input type="text" name="phone" placeholder="Phone / WhatsApp" />
-            <select name="gender"><option value="Male">Male</option><option value="Female">Female</option></select>
-            <input type="file" name="photo_file" accept="image/*" />
-          </div>
-          <div style="display: flex; gap: 14px; margin: 8px 0; font-size: 0.85rem;">
-            <label><input type="checkbox" name="show_email" checked style="width:auto;" /> Show Email</label>
-            <label><input type="checkbox" name="show_phone" checked style="width:auto;" /> Show Call</label>
-            <label><input type="checkbox" name="show_whatsapp" checked style="width:auto;" /> Show WhatsApp</label>
-          </div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Add Elder</button>
-        </form>
-
-        <% (members || []).filter(m => m.is_elder).forEach(elder => { %>
-          <div class="dept-row-card">
-            <form action="/admin/elders/update/<%= elder.id %>" method="POST" enctype="multipart/form-data">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <input type="text" name="full_name" value="<%= elder.full_name %>" required />
-                <input type="text" name="elder_title" value="<%= elder.elder_title || '' %>" placeholder="Title" />
-                <input type="email" name="email" value="<%= elder.email || '' %>" placeholder="Church email" />
-                <input type="text" name="phone" value="<%= elder.phone || '' %>" placeholder="Phone" />
-                <input type="text" name="whatsapp" value="<%= elder.whatsapp || '' %>" placeholder="WhatsApp" />
-                <input type="file" name="photo_file" accept="image/*" />
-              </div>
-              <div style="display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; font-size: 0.82rem;">
-                <label><input type="checkbox" name="show_email" <%= elder.show_email !== false ? 'checked' : '' %> style="width:auto;" /> Email</label>
-                <label><input type="checkbox" name="show_phone" <%= elder.show_phone !== false ? 'checked' : '' %> style="width:auto;" /> Call</label>
-                <label><input type="checkbox" name="show_whatsapp" <%= elder.show_whatsapp !== false ? 'checked' : '' %> style="width:auto;" /> WhatsApp</label>
-              </div>
-              <button type="submit" class="btn btn-sm">Save Elder</button>
-            </form>
-            <form action="/admin/elders/delete/<%= elder.id %>" method="POST" style="margin-top: 6px;" onsubmit="return confirm('Delete <%= elder.full_name %>?');">
-              <button type="submit" class="btn btn-danger" style="padding: 3px 9px;">Delete Elder</button>
-            </form>
-          </div>
-        <% }) %>
-      </div>
-
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">6. Departments (Add, Photo, Church Email &amp; Delete)</h3>
-        <form action="/admin/departments/add" method="POST" style="display: flex; gap: 6px; margin-bottom: 14px;">
-          <input type="text" name="name" placeholder="New department name" required />
-          <button type="submit" class="btn btn-sm btn-gold">Add Department</button>
-        </form>
-
-        <% (departments || []).forEach(dept => { %>
-          <div class="dept-row-card">
-            <form action="/admin/departments/update/<%= dept.id %>" method="POST" enctype="multipart/form-data">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <input type="text" name="name" value="<%= dept.name %>" required />
-                <input type="text" name="head_name" value="<%= dept.head_name || '' %>" placeholder="Department Head Name" />
-                <input type="email" name="head_email" value="<%= dept.head_email || '' %>" placeholder="Church email" />
-                <input type="text" name="head_phone" value="<%= dept.head_phone || '' %>" placeholder="Phone" />
-                <input type="text" name="head_whatsapp" value="<%= dept.head_whatsapp || '' %>" placeholder="WhatsApp" />
-                <input type="file" name="head_photo_file" accept="image/*" />
-                <select name="elder_in_charge_id">
-                  <option value="">-- Elder in Charge --</option>
-                  <% (members || []).filter(m => m.is_elder).forEach(e => { %>
-                    <option value="<%= e.id %>" <%= dept.elder_in_charge_id === e.id ? 'selected' : '' %>><%= e.full_name %></option>
-                  <% }) %>
-                </select>
-                <input type="text" name="head_message" value="<%= dept.head_message || '' %>" placeholder="Message" />
-              </div>
-              <div style="display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; font-size: 0.82rem;">
-                <label><input type="checkbox" name="show_email" <%= dept.show_email !== false ? 'checked' : '' %> style="width:auto;" /> Email</label>
-                <label><input type="checkbox" name="show_phone" <%= dept.show_phone !== false ? 'checked' : '' %> style="width:auto;" /> Call</label>
-                <label><input type="checkbox" name="show_whatsapp" <%= dept.show_whatsapp !== false ? 'checked' : '' %> style="width:auto;" /> WhatsApp</label>
-              </div>
-              <button type="submit" class="btn btn-sm">Save Changes</button>
-            </form>
-            <form action="/admin/departments/delete/<%= dept.id %>" method="POST" style="margin-top: 6px;" onsubmit="return confirm('Delete <%= dept.name %>?');">
-              <button type="submit" class="btn btn-danger" style="padding: 4px 10px;">Delete Department</button>
-            </form>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 3: DEVELOPMENT & RESOURCES (ADD, EDIT & DELETE) -->
-  <section id="tab-resources" class="portal-panel">
-    <div class="workspace-2col">
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">Add New Development Project / Resource</h3>
-        <form action="/admin/resources/add" method="POST" enctype="multipart/form-data">
-          <div class="form-group"><label>Title *</label><input type="text" name="title" placeholder="e.g., New Sanctuary Roofing" required /></div>
-          <div class="form-group">
-            <label>Category</label>
-            <select name="category">
-              <option value="Development Project">Development Project</option>
-              <option value="Downloadable Resource">Downloadable Resource</option>
-              <option value="Church Policy / Guide">Church Policy / Guide</option>
-            </select>
-          </div>
-          <div class="form-group"><label>Summary / Description</label><textarea name="summary" rows="3" placeholder="Details about the project or resource..."></textarea></div>
-          <div class="form-group"><label>Target Amount (UGX, optional)</label><input type="number" name="target_amount" min="0" placeholder="e.g., 50000000" /></div>
-          <div class="form-group"><label>Resource / Document URL (optional)</label><input type="url" name="resource_url" placeholder="https://drive.google.com/..." /></div>
-          <div class="form-group"><label>Cover Image (optional)</label><input type="file" name="image_file" accept="image/*" /></div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Publish Project / Resource</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">Existing Development &amp; Resources (Edit / Delete)</h3>
-        <% if (!resources || resources.length === 0) { %>
-          <p style="color: var(--muted); font-size: 0.9rem;">No projects or resources published yet.</p>
-        <% } %>
-        <% (resources || []).forEach(item => { %>
-          <div class="dept-row-card">
-            <form action="/admin/resources/update/<%= item.id %>" method="POST" enctype="multipart/form-data">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;">
-                <input type="text" name="title" value="<%= item.title %>" required />
-                <select name="category">
-                  <option value="Development Project" <%= item.category === 'Development Project' ? 'selected' : '' %>>Development Project</option>
-                  <option value="Downloadable Resource" <%= item.category === 'Downloadable Resource' ? 'selected' : '' %>>Downloadable Resource</option>
-                  <option value="Church Policy / Guide" <%= item.category === 'Church Policy / Guide' ? 'selected' : '' %>>Church Policy / Guide</option>
-                </select>
-                <input type="number" name="target_amount" value="<%= item.target_amount || '' %>" placeholder="Target UGX" />
-                <input type="url" name="resource_url" value="<%= item.resource_url || '' %>" placeholder="Resource URL" />
-              </div>
-              <textarea name="summary" rows="2" placeholder="Summary" style="width: 100%; margin-bottom: 6px;"><%= item.summary || '' %></textarea>
-              <div class="form-group" style="margin-bottom: 8px;">
-                <label style="font-size: 0.78rem;">Replace Cover Image (optional)</label>
-                <input type="file" name="image_file" accept="image/*" />
-              </div>
-              <button type="submit" class="btn btn-sm">Save Changes</button>
-            </form>
-            <form action="/admin/resources/delete/<%= item.id %>" method="POST" style="margin-top: 6px;" onsubmit="return confirm('Delete <%= item.title %>?');">
-              <button type="submit" class="btn btn-danger" style="padding: 4px 10px;">Delete Resource</button>
-            </form>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 4: FAMILIES, MINISTRIES, SOCIALS & SCHEDULE -->
-  <section id="tab-families" class="portal-panel">
-    <div class="workspace-3col">
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">7. Church Families</h3>
-        <form action="/admin/families/add" method="POST" style="display: flex; gap: 6px; margin-bottom: 12px;">
-          <input type="text" name="name" placeholder="Family name" required />
-          <button type="submit" class="btn btn-sm">Add</button>
-        </form>
-        <% (families || []).forEach(f => { %>
-          <div class="list-item-row">
-            <span><%= f.name %></span>
-            <form action="/admin/families/delete/<%= f.id %>" method="POST"><button type="submit" class="btn btn-danger" style="padding: 3px 8px;">X</button></form>
-          </div>
-        <% }) %>
-      </div>
-
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">8. WhatsApp &amp; Socials</h3>
-        <form action="/admin/settings/update" method="POST">
-          <div class="form-group"><label>Pastor WhatsApp</label><input type="text" name="pastor_whatsapp" value="<%= settings.pastor_whatsapp %>" required /></div>
-          <div class="form-group"><label>Facebook URL</label><input type="url" name="facebook_url" value="<%= settings.facebook_url %>" /></div>
-          <div class="form-group"><label>YouTube URL</label><input type="url" name="youtube_url" value="<%= settings.youtube_url %>" /></div>
-          <div class="form-group"><label>Instagram URL</label><input type="url" name="instagram_url" value="<%= settings.instagram_url %>" /></div>
-          <div class="form-group"><label>TikTok URL</label><input type="url" name="tiktok_url" value="<%= settings.tiktok_url %>" /></div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Save Contact &amp; Socials</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">9. Service Times Schedule</h3>
-        <form action="/admin/schedule/add" method="POST" style="display: flex; gap: 6px; margin-bottom: 12px;">
-          <input type="text" name="program_title" placeholder="Program" required />
-          <input type="text" name="schedule_day" placeholder="Day" required style="max-width: 80px;" />
-          <input type="text" name="time_slot" placeholder="08:30–10:45" required style="max-width: 95px;" />
-          <button type="submit" class="btn btn-sm">Add</button>
-        </form>
-        <% (schedule || []).forEach(item => { %>
-          <div style="display: flex; gap: 4px; margin-bottom: 6px;">
-            <form action="/admin/schedule/update/<%= item.id %>" method="POST" style="display: flex; gap: 4px; flex: 1;">
-              <input type="text" name="program_title" value="<%= item.program_title %>" style="padding: 5px;" />
-              <input type="text" name="schedule_day" value="<%= item.schedule_day %>" style="padding: 5px; max-width: 75px;" />
-              <input type="text" name="time_slot" value="<%= item.time_slot %>" style="padding: 5px; max-width: 95px;" />
-              <button type="submit" class="btn btn-sm">Save</button>
-            </form>
-            <form action="/admin/schedule/delete/<%= item.id %>" method="POST"><button type="submit" class="btn btn-danger" style="padding: 4px 8px;">X</button></form>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-
-    <!-- 10. MINISTRIES EDITOR (ADD, EDIT & DELETE) -->
-    <div class="card" style="margin-top: 18px;">
-      <h3 style="color: var(--gold); margin-bottom: 10px;">10. Ministries Editor (Add, Edit Description &amp; Delete)</h3>
-      <form action="/admin/ministries/add" method="POST" enctype="multipart/form-data" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 16px;">
-        <input type="text" name="name" placeholder="Ministry name *" required />
-        <input type="text" name="meeting_time" placeholder="Meeting time (e.g., Sabbath 3 PM)" />
-        <input type="email" name="contact_email" placeholder="Contact email" />
-        <input type="file" name="image_file" accept="image/*" />
-        <textarea name="description" rows="2" placeholder="About this ministry..." style="grid-column: 1 / -1;"></textarea>
-        <button type="submit" class="btn btn-gold btn-sm" style="grid-column: 1 / -1;">Add Ministry</button>
-      </form>
-
-      <% if (!ministries || ministries.length === 0) { %>
-        <p style="color: var(--muted); font-size: 0.9rem;">No ministries added yet.</p>
-      <% } %>
-
-      <% (ministries || []).forEach(m => { %>
-        <div class="dept-row-card">
-          <form action="/admin/ministries/update/<%= m.id %>" method="POST" enctype="multipart/form-data">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; margin-bottom: 6px;">
-              <input type="text" name="name" value="<%= m.name %>" required />
-              <input type="text" name="meeting_time" value="<%= m.meeting_time || '' %>" placeholder="Meeting time" />
-              <input type="email" name="contact_email" value="<%= m.contact_email || '' %>" placeholder="Contact email" />
-              <input type="file" name="image_file" accept="image/*" />
-            </div>
-            <textarea name="description" rows="2" placeholder="Describe what this ministry does..." style="width: 100%; margin-bottom: 6px;"><%= m.description || '' %></textarea>
-            <button type="submit" class="btn btn-sm">Save Ministry</button>
-          </form>
-          <form action="/admin/ministries/delete/<%= m.id %>" method="POST" style="margin-top: 6px;" onsubmit="return confirm('Delete <%= m.name %>?');">
-            <button type="submit" class="btn btn-danger" style="padding: 3px 9px;">Delete Ministry</button>
+            <button type="submit" class="adm-btn">Save Branding</button>
           </form>
         </div>
-      <% }) %>
+
+        <div class="adm-card">
+          <h2>Social Links &amp; X Handle</h2>
+          <form method="POST" action="/admin/settings/update">
+            <div class="adm-field"><label>Pastor / Church WhatsApp</label><input type="text" name="pastor_whatsapp" value="<%= _settings.pastor_whatsapp || '' %>" /></div>
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>X Handle or URL (<%= xHandleDisplay %>)</label><input type="text" name="x_handle" value="<%= xHandleDisplay %>" /></div>
+              <div class="adm-field"><label>Facebook URL</label><input type="text" name="facebook_url" value="<%= _settings.facebook_url || '' %>" /></div>
+              <div class="adm-field"><label>YouTube URL</label><input type="text" name="youtube_url" value="<%= _settings.youtube_url || '' %>" /></div>
+              <div class="adm-field"><label>Instagram URL</label><input type="text" name="instagram_url" value="<%= _settings.instagram_url || '' %>" /></div>
+              <div class="adm-field adm-field-full"><label>TikTok URL</label><input type="text" name="tiktok_url" value="<%= _settings.tiktok_url || '' %>" /></div>
+            </div>
+            <button type="submit" class="adm-btn">Save Social Settings</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="adm-grid-2">
+        <div class="adm-card">
+          <h2>Hero Slides</h2>
+          <form method="POST" action="/admin/slides/add" enctype="multipart/form-data">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Headline</label><input type="text" name="headline" required /></div>
+              <div class="adm-field"><label>CTA Text</label><input type="text" name="cta_text" value="Plan a Visit" /></div>
+              <div class="adm-field"><label>CTA Link</label><input type="text" name="cta_link" value="/register" /></div>
+              <div class="adm-field"><label>Image URL</label><input type="text" name="image_url" /></div>
+              <div class="adm-field adm-field-full"><label>Or Upload Slide Image</label><input type="file" name="slide_file" accept="image/*" /></div>
+              <div class="adm-field adm-field-full"><label>Subtitle</label><input type="text" name="subtitle" /></div>
+            </div>
+            <button type="submit" class="adm-btn">Add Slide</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Slide</th><th>Headline</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _slides.forEach(s => { %>
+                  <tr>
+                    <td><% if (s.image_url) { %><img class="adm-thumb" src="<%= s.image_url %>" alt="" /><% } %></td>
+                    <td><%= s.headline %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/slides/update/<%= s.id %>', 'Edit Slide', [
+                            { name: 'headline', label: 'Headline', value: <%= JSON.stringify(s.headline || '') %>, required: true },
+                            { name: 'subtitle', label: 'Subtitle', value: <%= JSON.stringify(s.subtitle || '') %> },
+                            { name: 'cta_text', label: 'CTA Text', value: <%= JSON.stringify(s.cta_text || '') %> },
+                            { name: 'cta_link', label: 'CTA Link', value: <%= JSON.stringify(s.cta_link || '') %> },
+                            { name: 'image_url', label: 'Image URL', value: <%= JSON.stringify(s.image_url || '') %> },
+                            { name: 'slide_file', label: 'Replace Slide Image', type: 'file', accept: 'image/*' }
+                          ], true)">Edit</button>
+                        <form method="POST" action="/admin/slides/delete/<%= s.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="adm-card">
+          <h2>Fellowship Schedule</h2>
+          <form method="POST" action="/admin/schedule/add">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Programme</label><input type="text" name="program_title" required /></div>
+              <div class="adm-field"><label>Day</label><input type="text" name="schedule_day" placeholder="Sabbath" required /></div>
+              <div class="adm-field"><label>Time Slot</label><input type="text" name="time_slot" placeholder="08:30 - 10:45" required /></div>
+              <div class="adm-field"><label>Sort Order</label><input type="number" name="sort_order" value="10" /></div>
+            </div>
+            <button type="submit" class="adm-btn">Add Programme</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Programme</th><th>Day / Time</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _schedule.forEach(row => { %>
+                  <tr>
+                    <td><%= row.program_title %></td>
+                    <td><%= row.schedule_day %> · <%= row.time_slot %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/schedule/update/<%= row.id %>', 'Edit Schedule Row', [
+                            { name: 'program_title', label: 'Programme', value: <%= JSON.stringify(row.program_title || '') %>, required: true },
+                            { name: 'schedule_day', label: 'Day', value: <%= JSON.stringify(row.schedule_day || '') %>, required: true },
+                            { name: 'time_slot', label: 'Time Slot', value: <%= JSON.stringify(row.time_slot || '') %>, required: true },
+                            { name: 'sort_order', label: 'Sort Order', type: 'number', value: <%= JSON.stringify(row.sort_order ?? 10) %> }
+                          ])">Edit</button>
+                        <form method="POST" action="/admin/schedule/delete/<%= row.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LEADERSHIP & ROSTER -->
+    <section class="adm-panel" id="panel-leaders">
+      <div class="adm-grid-2">
+        <div class="adm-card">
+          <h2>Add Elder or Deacon</h2>
+          <form method="POST" action="/admin/leaders/assign" enctype="multipart/form-data">
+            <div class="adm-form-grid">
+              <div class="adm-field adm-field-full">
+                <label>Select Registered Member (from Attendance Portal)</label>
+                <select name="member_id" id="leaderMemberSelect" required>
+                  <option value="">-- Choose a registered member --</option>
+                  <% _members.forEach(m => { %>
+                    <option
+                      value="<%= m.id %>"
+                      data-phone="<%= m.phone || '' %>"
+                      data-email="<%= m.email || '' %>"
+                    ><%= m.full_name %><%= m.family_name ? ' (' + m.family_name + ')' : '' %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="adm-field">
+                <label>Assign Role</label>
+                <select name="leader_role" required>
+                  <option value="elder">Elder</option>
+                  <option value="deaconry">Deacon / Deaconess</option>
+                </select>
+              </div>
+              <div class="adm-field">
+                <label>Title / Office</label>
+                <input type="text" name="title" placeholder="e.g. First Elder / Head Deacon / Deaconess" />
+              </div>
+              <div class="adm-field"><label>Phone</label><input type="text" name="phone" id="leaderPhoneInput" /></div>
+              <div class="adm-field"><label>Email</label><input type="email" name="email" id="leaderEmailInput" /></div>
+              <div class="adm-field adm-field-full"><label>Photo (Optional)</label><input type="file" name="photo_file" accept="image/*" /></div>
+              <div class="adm-field adm-field-full"><label>Bio / Notes</label><textarea name="bio" rows="2"></textarea></div>
+            </div>
+            <div class="adm-checks">
+              <label><input type="checkbox" name="show_phone" checked /> Show Phone</label>
+              <label><input type="checkbox" name="show_whatsapp" checked /> Show WhatsApp</label>
+              <label><input type="checkbox" name="show_email" /> Show Email</label>
+            </div>
+            <button type="submit" class="adm-btn">Add Elder / Deacon</button>
+          </form>
+        </div>
+
+        <div class="adm-card">
+          <h2>Quarterly Duty Roster</h2>
+          <form method="POST" action="/admin/roster/add">
+            <div class="adm-form-grid">
+              <div class="adm-field">
+                <label>Elder, Deacon or Deaconess</label>
+                <select name="member_id" required>
+                  <option value="">-- Choose Elder / Deaconry --</option>
+                  <% leaderList.forEach(m => { %>
+                    <option value="<%= m.id %>">
+                      <%= m.full_name %> (<%= m.is_elder ? ('Elder · ' + (m.elder_title || 'Elder')) : ('Deaconry · ' + (m.deaconry_role || 'Deacon')) %>)
+                    </option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="adm-field">
+                <label>Role</label>
+                <select name="role_type">
+                  <option value="elder">Elder on Duty</option>
+                  <option value="deaconry">Deaconry on Duty</option>
+                </select>
+              </div>
+              <div class="adm-field"><label>Sabbath Date</label><input type="date" name="sabbath_date" required /></div>
+              <div class="adm-field"><label>Notes</label><input type="text" name="notes" /></div>
+            </div>
+            <button type="submit" class="adm-btn">Assign Duty</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Date</th><th>Role</th><th>Member</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _roster.forEach(r => { %>
+                  <tr>
+                    <td><%= r.sabbath_date %></td>
+                    <td><%= r.role_type %></td>
+                    <td><%= r.members ? r.members.full_name : r.member_id %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/roster/update/<%= r.id %>', 'Edit Duty Roster', [
+                            { name: 'sabbath_date', label: 'Sabbath Date', type: 'date', value: <%= JSON.stringify(r.sabbath_date || '') %>, required: true },
+                            { name: 'role_type', label: 'Role', value: <%= JSON.stringify(r.role_type || 'elder') %> },
+                            { name: 'notes', label: 'Notes', value: <%= JSON.stringify(r.notes || '') %> }
+                          ])">Edit</button>
+                        <form method="POST" action="/admin/roster/delete/<%= r.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Remove</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <h2>Elders &amp; Deaconry Directory</h2>
+        <div class="adm-table-wrap">
+          <table class="adm-table">
+            <thead><tr><th>Photo</th><th>Name</th><th>Role / Office</th><th>Phone</th><th>Email</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% leaderList.forEach(person => { %>
+                <tr>
+                  <td><% if (person.photo_url) { %><img class="adm-thumb" src="<%= person.photo_url %>" alt="<%= person.full_name %>" /><% } else { %>—<% } %></td>
+                  <td><%= person.full_name %></td>
+                  <td><%= person.is_elder ? ('Elder · ' + (person.elder_title || 'Elder')) : ('Deaconry · ' + (person.deaconry_role || 'Deacon')) %></td>
+                  <td><%= person.phone || '—' %></td>
+                  <td><%= person.email || '—' %></td>
+                  <td>
+                    <div class="adm-actions">
+                      <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                        onclick="openEditModal('/admin/leaders/update/<%= person.id %>', 'Edit Elder / Deacon', [
+                          { name: 'full_name', label: 'Full Name', value: <%= JSON.stringify(person.full_name || '') %>, required: true },
+                          { name: 'title', label: 'Title / Office', value: <%= JSON.stringify(person.is_elder ? (person.elder_title || '') : (person.deaconry_role || '')) %> },
+                          { name: 'phone', label: 'Phone', value: <%= JSON.stringify(person.phone || '') %> },
+                          { name: 'email', label: 'Email', type: 'email', value: <%= JSON.stringify(person.email || '') %> },
+                          { name: 'bio', label: 'Bio', type: 'textarea', value: <%= JSON.stringify(person.bio || '') %> },
+                          { name: 'photo_file', label: 'Replace Photo', type: 'file', accept: 'image/*' }
+                        ], true)">Edit</button>
+                      <form method="POST" action="<%= person.is_elder ? '/admin/elders/delete/' + person.id : '/admin/deacons/delete/' + person.id %>">
+                        <button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DEPARTMENTS & MINISTRIES -->
+    <section class="adm-panel" id="panel-org">
+      <div class="adm-grid-2">
+        <div class="adm-card">
+          <h2>Departments</h2>
+          <form method="POST" action="/admin/departments/add" enctype="multipart/form-data">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Department Name</label><input type="text" name="name" required /></div>
+              <div class="adm-field"><label>Head of Department Name</label><input type="text" name="head_name" required /></div>
+              <div class="adm-field">
+                <label>Elder in Charge</label>
+                <select name="elder_in_charge_id">
+                  <option value="">Optional</option>
+                  <% eldersList.forEach(e => { %><option value="<%= e.id %>"><%= e.full_name %></option><% }) %>
+                </select>
+              </div>
+              <div class="adm-field"><label>Head Photo</label><input type="file" name="head_photo_file" accept="image/*" /></div>
+              <div class="adm-field"><label>Call Phone</label><input type="text" name="head_phone" placeholder="+2567..." /></div>
+              <div class="adm-field"><label>WhatsApp Number</label><input type="text" name="head_whatsapp" placeholder="2567..." /></div>
+              <div class="adm-field adm-field-full"><label>Email (Optional)</label><input type="email" name="head_email" /></div>
+              <div class="adm-field adm-field-full"><label>Word from Head of Department</label><textarea name="head_message" rows="2"></textarea></div>
+            </div>
+            <div class="adm-checks">
+              <label><input type="checkbox" name="show_phone" checked /> Call Button</label>
+              <label><input type="checkbox" name="show_whatsapp" checked /> WhatsApp Button</label>
+              <label><input type="checkbox" name="show_email" /> Email</label>
+            </div>
+            <button type="submit" class="adm-btn">Add Department</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Photo</th><th>Department</th><th>Head</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _departments.forEach(d => { %>
+                  <tr>
+                    <td><% if (d.head_photo_url) { %><img class="adm-thumb" src="<%= d.head_photo_url %>" alt="" /><% } else { %>—<% } %></td>
+                    <td><%= d.name %></td>
+                    <td><%= d.head_name || (d.members && d.members.full_name) || '—' %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/departments/update/<%= d.id %>', 'Edit Department', [
+                            { name: 'name', label: 'Department Name', value: <%= JSON.stringify(d.name || '') %>, required: true },
+                            { name: 'head_name', label: 'Head of Department Name', value: <%= JSON.stringify(d.head_name || '') %> },
+                            { name: 'head_phone', label: 'Call Phone', value: <%= JSON.stringify(d.head_phone || '') %> },
+                            { name: 'head_whatsapp', label: 'WhatsApp Number', value: <%= JSON.stringify(d.head_whatsapp || '') %> },
+                            { name: 'head_email', label: 'Email', type: 'email', value: <%= JSON.stringify(d.head_email || '') %> },
+                            { name: 'head_message', label: 'Word from Head of Department', type: 'textarea', value: <%= JSON.stringify(d.head_message || '') %> },
+                            { name: 'head_photo_file', label: 'Replace Head Photo', type: 'file', accept: 'image/*' }
+                          ], true)">Edit</button>
+                        <form method="POST" action="/admin/departments/delete/<%= d.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="adm-card">
+          <h2>Ministries</h2>
+          <form method="POST" action="/admin/ministries/add" enctype="multipart/form-data">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Ministry Name</label><input type="text" name="name" required /></div>
+              <div class="adm-field"><label>Head / Leader Name</label><input type="text" name="head_name" /></div>
+              <div class="adm-field"><label>Meeting Time</label><input type="text" name="meeting_time" /></div>
+              <div class="adm-field"><label>Call Phone</label><input type="text" name="contact_phone" placeholder="+2567..." /></div>
+              <div class="adm-field"><label>WhatsApp Number</label><input type="text" name="contact_whatsapp" placeholder="2567..." /></div>
+              <div class="adm-field"><label>Email</label><input type="email" name="contact_email" /></div>
+              <div class="adm-field adm-field-full"><label>Image</label><input type="file" name="image_file" accept="image/*" /></div>
+              <div class="adm-field adm-field-full"><label>Word from Ministry Head / Description</label><textarea name="description" rows="2"></textarea></div>
+            </div>
+            <button type="submit" class="adm-btn">Add Ministry</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Photo</th><th>Ministry</th><th>Meeting Time</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _ministries.forEach(m => { %>
+                  <tr>
+                    <td><% if (m.image_url) { %><img class="adm-thumb" src="<%= m.image_url %>" alt="" /><% } else { %>—<% } %></td>
+                    <td><%= m.name %></td>
+                    <td><%= m.meeting_time || '—' %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/ministries/update/<%= m.id %>', 'Edit Ministry', [
+                            { name: 'name', label: 'Ministry Name', value: <%= JSON.stringify(m.name || '') %>, required: true },
+                            { name: 'head_name', label: 'Head / Leader Name', value: <%= JSON.stringify(m.head_name || '') %> },
+                            { name: 'meeting_time', label: 'Meeting Time', value: <%= JSON.stringify(m.meeting_time || '') %> },
+                            { name: 'contact_phone', label: 'Call Phone', value: <%= JSON.stringify(m.contact_phone || '') %> },
+                            { name: 'contact_whatsapp', label: 'WhatsApp Number', value: <%= JSON.stringify(m.contact_whatsapp || '') %> },
+                            { name: 'contact_email', label: 'Email', type: 'email', value: <%= JSON.stringify(m.contact_email || '') %> },
+                            { name: 'description', label: 'Word from Head / Description', type: 'textarea', value: <%= JSON.stringify(m.description || '') %> },
+                            { name: 'image_file', label: 'Replace Image', type: 'file', accept: 'image/*' }
+                          ], true)">Edit</button>
+                        <form method="POST" action="/admin/ministries/delete/<%= m.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DEVELOPMENT, FLYERS & MEDIA -->
+    <section class="adm-panel" id="panel-content">
+      <div class="adm-grid-2">
+        <div class="adm-card">
+          <h2>Development Projects &amp; Resources</h2>
+          <form method="POST" action="/admin/resources/add" enctype="multipart/form-data">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Title</label><input type="text" name="title" required /></div>
+              <div class="adm-field">
+                <label>Category</label>
+                <select name="category" id="resourceCategorySelect">
+                  <option value="Development Project">Development Project</option>
+                  <option value="Bible & Study">Bible &amp; Study</option>
+                  <option value="Guides & Docs">Guides &amp; Docs</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+              <div class="adm-field" id="targetAmountWrap">
+                <label>Target Amount (UGX)</label>
+                <input type="number" name="target_amount" id="targetAmountInput" min="0" />
+              </div>
+              <div class="adm-field"><label>External Link URL (Optional)</label><input type="text" name="resource_url" /></div>
+              <div class="adm-field adm-field-full">
+                <label>Scrolling Project Images (Select Multiple)</label>
+                <input type="file" name="image_files" accept="image/*" multiple />
+              </div>
+              <div class="adm-field adm-field-full">
+                <label>PDF / Document File (Read Online &amp; Download)</label>
+                <input type="file" name="resource_file" accept=".pdf,.doc,.docx,.ppt,.pptx,application/pdf" />
+              </div>
+              <div class="adm-field adm-field-full"><label>Summary</label><textarea name="summary" rows="2"></textarea></div>
+            </div>
+            <button type="submit" class="adm-btn">Publish Item</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Title</th><th>Category</th><th>File</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _resources.forEach(r => { %>
+                  <tr>
+                    <td><%= r.title %></td>
+                    <td><%= r.category %></td>
+                    <td>
+                      <% if (r.file_url) { %>
+                        <a href="<%= r.file_url %>" target="_blank" rel="noopener"><%= r.file_name || 'PDF' %></a>
+                      <% } else { %>—<% } %>
+                    </td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/resources/update/<%= r.id %>', 'Edit Project / Resource', [
+                            { name: 'title', label: 'Title', value: <%= JSON.stringify(r.title || '') %>, required: true },
+                            { name: 'category', label: 'Category', value: <%= JSON.stringify(r.category || 'General') %> },
+                            ...( <%= JSON.stringify(r.category === 'Development Project') %> ? [{ name: 'target_amount', label: 'Target Amount (UGX)', type: 'number', value: <%= JSON.stringify(r.target_amount || 0) %> }] : [] ),
+                            { name: 'resource_url', label: 'External Link URL', value: <%= JSON.stringify(r.resource_url || '') %> },
+                            { name: 'summary', label: 'Summary', type: 'textarea', value: <%= JSON.stringify(r.summary || '') %> },
+                            { name: 'image_files', label: 'Add / Replace Scrolling Images', type: 'file', accept: 'image/*', multiple: true },
+                            { name: 'resource_file', label: 'Replace PDF / Document File', type: 'file', accept: '.pdf,.doc,.docx,.ppt,.pptx,application/pdf' }
+                          ], true)">Edit</button>
+                        <form method="POST" action="/admin/resources/delete/<%= r.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="adm-card">
+          <h2>Event Flyers, Sermons &amp; Galleries</h2>
+          <form method="POST" action="/admin/flyers/add" enctype="multipart/form-data">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Flyer Title</label><input type="text" name="title" required /></div>
+              <div class="adm-field"><label>Event Date</label><input type="date" name="event_date" /></div>
+              <div class="adm-field adm-field-full"><label>Flyer Image</label><input type="file" name="flyer_file" accept="image/*" /></div>
+              <div class="adm-field adm-field-full"><label>Description</label><input type="text" name="description" /></div>
+            </div>
+            <button type="submit" class="adm-btn">Publish Flyer</button>
+          </form>
+
+          <form method="POST" action="/admin/media/add" style="margin-top:18px;">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Sermon / Video Title</label><input type="text" name="title" required /></div>
+              <div class="adm-field"><label>Category</label><input type="text" name="category" value="Sermon" /></div>
+              <div class="adm-field"><label>YouTube URL</label><input type="text" name="youtube_url" /></div>
+              <div class="adm-field"><label>Embed ID</label><input type="text" name="embed_id" /></div>
+            </div>
+            <label class="adm-checks"><input type="checkbox" name="featured" /> Featured on Home</label>
+            <button type="submit" class="adm-btn adm-btn-muted">Publish Media</button>
+          </form>
+
+          <form method="POST" action="/admin/galleries/add" style="margin-top:18px;">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Album Title</label><input type="text" name="title" required /></div>
+              <div class="adm-field"><label>Sabbath Date</label><input type="date" name="sabbath_date" /></div>
+              <div class="adm-field adm-field-full"><label>Google Drive Folder URL</label><input type="text" name="drive_folder_url" required /></div>
+            </div>
+            <button type="submit" class="adm-btn adm-btn-muted">Publish Album</button>
+          </form>
+
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Type</th><th>Title</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _flyers.forEach(f => { %>
+                  <tr>
+                    <td>Flyer</td>
+                    <td><%= f.title %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/flyers/update/<%= f.id %>', 'Edit Flyer', [
+                            { name: 'title', label: 'Title', value: <%= JSON.stringify(f.title || '') %>, required: true },
+                            { name: 'event_date', label: 'Event Date', type: 'date', value: <%= JSON.stringify(f.event_date || '') %> },
+                            { name: 'description', label: 'Description', value: <%= JSON.stringify(f.description || '') %> },
+                            { name: 'flyer_file', label: 'Replace Flyer Image', type: 'file', accept: 'image/*' }
+                          ], true)">Edit</button>
+                        <form method="POST" action="/admin/flyers/delete/<%= f.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+                <% _media.forEach(v => { %>
+                  <tr>
+                    <td>Media</td>
+                    <td><%= v.title %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/media/update/<%= v.id %>', 'Edit Media', [
+                            { name: 'title', label: 'Title', value: <%= JSON.stringify(v.title || '') %>, required: true },
+                            { name: 'category', label: 'Category', value: <%= JSON.stringify(v.category || 'Sermon') %> },
+                            { name: 'youtube_url', label: 'YouTube URL', value: <%= JSON.stringify(v.youtube_url || '') %> },
+                            { name: 'embed_id', label: 'Embed ID', value: <%= JSON.stringify(v.embed_id || '') %> }
+                          ])">Edit</button>
+                        <form method="POST" action="/admin/media/delete/<%= v.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+                <% _galleries.forEach(g => { %>
+                  <tr>
+                    <td>Album</td>
+                    <td><%= g.title %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/galleries/update/<%= g.id %>', 'Edit Album', [
+                            { name: 'title', label: 'Album Title', value: <%= JSON.stringify(g.title || '') %>, required: true },
+                            { name: 'sabbath_date', label: 'Sabbath Date', type: 'date', value: <%= JSON.stringify(g.sabbath_date || '') %> },
+                            { name: 'drive_folder_url', label: 'Drive Folder URL', value: <%= JSON.stringify(g.drive_folder_url || '') %> }
+                          ])">Edit</button>
+                        <form method="POST" action="/admin/galleries/delete/<%= g.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: FAMILIES & INBOX -->
+    <section class="adm-panel" id="panel-inbox">
+      <div class="adm-grid-2">
+        <div class="adm-card">
+          <h2>Church Families</h2>
+          <form method="POST" action="/admin/families/add">
+            <div class="adm-form-grid">
+              <div class="adm-field"><label>Family Name</label><input type="text" name="name" required /></div>
+              <div class="adm-field"><label>Description</label><input type="text" name="description" /></div>
+            </div>
+            <button type="submit" class="adm-btn">Add Family</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Family</th><th>Actions</th></tr></thead>
+              <tbody>
+                <% _families.forEach(f => { %>
+                  <tr>
+                    <td><%= f.name %></td>
+                    <td>
+                      <div class="adm-actions">
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-edit"
+                          onclick="openEditModal('/admin/families/update/<%= f.id %>', 'Edit Family', [
+                            { name: 'name', label: 'Family Name', value: <%= JSON.stringify(f.name || '') %>, required: true },
+                            { name: 'description', label: 'Description', value: <%= JSON.stringify(f.description || '') %> }
+                          ])">Edit</button>
+                        <form method="POST" action="/admin/families/delete/<%= f.id %>"><button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Delete</button></form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="adm-card">
+          <h2>Contact Messages</h2>
+          <% if (_messages.length === 0) { %>
+            <p style="color:var(--adm-muted);">No contact messages yet.</p>
+          <% } else { %>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>From</th><th>Subject</th><th>Message</th></tr></thead>
+                <tbody>
+                  <% _messages.forEach(msg => { %>
+                    <tr>
+                      <td><strong><%= msg.full_name %></strong><br><small><%= msg.phone || msg.email || '' %></small></td>
+                      <td><%= msg.subject || 'General' %></td>
+                      <td><%= msg.message %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Universal Edit Modal -->
+  <div class="adm-modal-backdrop" id="admEditModal">
+    <div class="adm-modal">
+      <div class="adm-modal-head">
+        <h3 id="admEditTitle">Edit Item</h3>
+        <button type="button" class="adm-btn adm-btn-sm adm-btn-muted" onclick="closeEditModal()">Close</button>
+      </div>
+      <form id="admEditForm" method="POST">
+        <div id="admEditFields"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+          <button type="button" class="adm-btn adm-btn-muted" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="adm-btn">Save Changes</button>
+        </div>
+      </form>
     </div>
-  </section>
+  </div>
 
-  <!-- TAB 5: FLYERS, SERMONS/PLAYLISTS & ALBUMS (WITH DELETE BUTTONS!) -->
-  <section id="tab-media" class="portal-panel">
-    <div class="workspace-3col">
-      <!-- 11. EVENT FLYERS -->
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">11. Event Flyers</h3>
-        <form action="/admin/flyers/add" method="POST" enctype="multipart/form-data" style="margin-bottom: 14px;">
-          <div class="form-group"><label>Title *</label><input type="text" name="title" required /></div>
-          <div class="form-group"><label>Date</label><input type="date" name="event_date" /></div>
-          <div class="form-group"><label>Description</label><input type="text" name="description" placeholder="Optional note" /></div>
-          <div class="form-group"><label>Upload Flyer Image</label><input type="file" name="flyer_file" accept="image/*" /></div>
-          <div class="form-group"><label>Or Image URL (Optional)</label><input type="url" name="image_url" placeholder="https://..." /></div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Publish Flyer</button>
-        </form>
+  <script>
+    (function () {
+      const themeBtn = document.getElementById('admThemeBtn');
+      const applyTheme = (t) => {
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        else document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('bethel_admin_theme', t);
+      };
+      applyTheme(localStorage.getItem('bethel_admin_theme') || 'light');
+      themeBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        applyTheme(isDark ? 'light' : 'dark');
+      });
 
-        <h4 style="font-size: 0.88rem; color: var(--muted); margin-bottom: 6px;">Published Flyers</h4>
-        <% if (!flyers || flyers.length === 0) { %>
-          <p style="font-size: 0.84rem; color: var(--muted);">No flyers published yet.</p>
-        <% } %>
-        <% (flyers || []).forEach(f => { %>
-          <div class="list-item-row">
-            <span style="display: flex; align-items: center; gap: 8px;">
-              <img src="<%= f.image_url %>" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px;" />
-              <span><strong><%= f.title %></strong></span>
-            </span>
-            <form action="/admin/flyers/delete/<%= f.id %>" method="POST" onsubmit="return confirm('Delete flyer <%= f.title %>?');">
-              <button type="submit" class="btn btn-danger" style="padding: 3px 8px;">Delete</button>
-            </form>
-          </div>
-        <% }) %>
-      </div>
+      const tabs = Array.from(document.querySelectorAll('.adm-tab'));
+      const panels = Array.from(document.querySelectorAll('.adm-panel'));
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const key = tab.getAttribute('data-tab');
+          tabs.forEach(t => t.classList.toggle('is-active', t === tab));
+          panels.forEach(p => p.classList.toggle('is-active', p.id === 'panel-' + key));
+        });
+      });
 
-      <!-- 12. YOUTUBE SERMONS & PLAYLISTS -->
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">12. YouTube Videos / Playlists</h3>
-        <form action="/admin/media/add" method="POST" style="margin-bottom: 14px;">
-          <div class="form-group"><label>Title *</label><input type="text" name="title" required /></div>
-          <div class="form-group"><label>Type</label><select name="category"><option value="Sermon">Sermon</option><option value="Playlist">Playlist</option></select></div>
-          <div class="form-group"><label>Full YouTube URL *</label><input type="url" name="youtube_url" required /></div>
-          <div class="form-group"><label>Video / Playlist ID *</label><input type="text" name="embed_id" required /></div>
-          <div class="form-group"><label style="display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="featured" style="width: auto;" /> Feature on Home Page</label></div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Publish Video / Playlist</button>
-        </form>
+      const memberSelect = document.getElementById('leaderMemberSelect');
+      if (memberSelect) {
+        memberSelect.addEventListener('change', function () {
+          const opt = this.options[this.selectedIndex];
+          document.getElementById('leaderPhoneInput').value = opt?.dataset?.phone || '';
+          document.getElementById('leaderEmailInput').value = opt?.dataset?.email || '';
+        });
+      }
 
-        <h4 style="font-size: 0.88rem; color: var(--muted); margin-bottom: 6px;">Published Videos &amp; Playlists</h4>
-        <% if (!media || media.length === 0) { %>
-          <p style="font-size: 0.84rem; color: var(--muted);">No videos or playlists published yet.</p>
-        <% } %>
-        <% (media || []).forEach(m => { %>
-          <div class="list-item-row">
-            <span>
-              <strong><%= m.title %></strong>
-              <br />
-              <span style="font-size: 0.78rem; color: var(--muted);"><%= m.category %><%= m.featured ? ' • Featured' : '' %></span>
-            </span>
-            <form action="/admin/media/delete/<%= m.id %>" method="POST" onsubmit="return confirm('Delete <%= m.title %>?');">
-              <button type="submit" class="btn btn-danger" style="padding: 3px 8px;">Delete</button>
-            </form>
-          </div>
-        <% }) %>
-      </div>
+      const catSelect = document.getElementById('resourceCategorySelect');
+      const targetWrap = document.getElementById('targetAmountWrap');
+      const targetInput = document.getElementById('targetAmountInput');
+      function syncTargetField() {
+        const isDev = catSelect && catSelect.value === 'Development Project';
+        if (targetWrap) targetWrap.classList.toggle('is-hidden', !isDev);
+        if (targetInput && !isDev) targetInput.value = '';
+      }
+      if (catSelect) {
+        catSelect.addEventListener('change', syncTargetField);
+        syncTargetField();
+      }
 
-      <!-- 13. SABBATH PHOTO ALBUMS -->
-      <div class="card">
-        <h3 style="color: var(--gold); margin-bottom: 10px;">13. Sabbath Photo Albums (Drive)</h3>
-        <form action="/admin/galleries/add" method="POST" style="margin-bottom: 14px;">
-          <div class="form-group"><label>Sabbath Date *</label><input type="date" name="sabbath_date" required /></div>
-          <div class="form-group"><label>Album Title *</label><input type="text" name="title" required /></div>
-          <div class="form-group"><label>Drive Folder URL *</label><input type="url" name="drive_folder_url" required /></div>
-          <button type="submit" class="btn btn-gold btn-sm" style="width: 100%;">Publish Album</button>
-        </form>
+      const modal = document.getElementById('admEditModal');
+      const modalTitle = document.getElementById('admEditTitle');
+      const modalForm = document.getElementById('admEditForm');
+      const modalFields = document.getElementById('admEditFields');
 
-        <h4 style="font-size: 0.88rem; color: var(--muted); margin-bottom: 6px;">Published Albums</h4>
-        <% (galleries || []).forEach(g => { %>
-          <div class="list-item-row">
-            <span><strong><%= g.title %></strong></span>
-            <form action="/admin/galleries/delete/<%= g.id %>" method="POST">
-              <button type="submit" class="btn btn-danger" style="padding: 3px 8px;">Delete</button>
-            </form>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  </section>
-</main>
+      window.openEditModal = function (actionUrl, title, fields, isMultipart) {
+        modalTitle.textContent = title;
+        modalForm.action = actionUrl;
+        if (isMultipart) {
+          modalForm.setAttribute('enctype', 'multipart/form-data');
+        } else {
+          modalForm.removeAttribute('enctype');
+        }
+        modalFields.innerHTML = '';
+        (fields || []).forEach(f => {
+          const wrap = document.createElement('div');
+          wrap.className = 'adm-field';
+          const label = document.createElement('label');
+          label.textContent = f.label;
+          wrap.appendChild(label);
 
-<script>
-  document.querySelectorAll('.portal-tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.portal-tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.portal-panel').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
-    });
-  });
-</script>
+          let input;
+          if (f.type === 'textarea') {
+            input = document.createElement('textarea');
+            input.rows = 3;
+            input.value = f.value ?? '';
+          } else {
+            input = document.createElement('input');
+            input.type = f.type || 'text';
+            if (f.type === 'file') {
+              if (f.accept) input.accept = f.accept;
+              if (f.multiple) input.multiple = true;
+            } else {
+              input.value = f.value ?? '';
+            }
+          }
+          input.name = f.name;
+          if (f.required) input.required = true;
+          wrap.appendChild(input);
+          modalFields.appendChild(wrap);
+        });
+        modal.classList.add('is-open');
+      };
 
-<%- include('../partials/footer') %>
+      window.closeEditModal = function () {
+        modal.classList.remove('is-open');
+      };
+    })();
+  </script>
+</body>
+</html>

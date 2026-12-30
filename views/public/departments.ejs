@@ -37,7 +37,7 @@
               <div class="card-actions">
                 <% if (showEmail) { %><a class="icon-btn icon-mail" href="mailto:<%= dept.head_email %>" title="Email Department Head"><i class="fas fa-envelope"></i></a><% } %>
                 <% if (showPhone) { %><a class="icon-btn icon-call" href="tel:<%= dept.head_phone %>" title="Call"><i class="fas fa-phone"></i></a><% } %>
-                <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" href="https://wa.me/<%= (dept.head_whatsapp || dept.head_phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
+                <% if (showWa) { %><a class="icon-btn icon-wa" target="_blank" rel="noopener" href="https://wa.me/<%= (dept.head_whatsapp || dept.head_phone).replace(/[^0-9]/g, '') %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a><% } %>
               </div>
             </div>
           </article>

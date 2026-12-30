@@ -3,75 +3,578 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= title %></title>
+  <meta name="theme-color" content="#071a31" />
+  <meta name="description" content="Welcome to Bethel Seventh-day Adventist Church, Kyanja, Kampala. Worship, grow and serve with us." />
+  <title><%= typeof title !== 'undefined' ? title : 'Bethel SDA Church Kyanja' %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="/css/style.css" />
   <script>
     (function () {
-      const saved = localStorage.getItem('bethel_theme');
-      if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      try {
+        const saved = localStorage.getItem('bethel_theme');
+        if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
     })();
   </script>
+  <style>
+    /* ============================================================
+       HEADER / NAV — matches the editorial navy + gold body theme
+       ============================================================ */
+    :root {
+      --hdr-navy: #071a31;
+      --hdr-navy-2: #0d2742;
+      --hdr-gold: #d9ad55;
+      --hdr-gold-bright: #efc66e;
+      --hdr-gold-deep: #a9822f;
+      --hdr-cream: #fbf8f1;
+      --hdr-white: #ffffff;
+      --hdr-muted: #6b7280;
+      --hdr-border: rgba(217, 173, 85, 0.28);
+      --hdr-radius: 10px;
+      --hdr-display: 'Playfair Display', Georgia, serif;
+      --hdr-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      font-family: var(--hdr-body);
+      background: var(--hdr-cream);
+    }
+
+    /* ---------- SKIP LINK ---------- */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--hdr-navy);
+      color: var(--hdr-gold-bright);
+      padding: 10px 16px;
+      border-radius: 0 0 8px 0;
+      font-weight: 700;
+      font-size: 0.85rem;
+      z-index: 10000;
+      transition: left 0.2s ease;
+    }
+    .skip-link:focus {
+      left: 0;
+      outline: 2px solid var(--hdr-gold-bright);
+      outline-offset: 2px;
+    }
+
+    /* ---------- TOPBAR ---------- */
+    .topbar {
+      background: var(--hdr-navy);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 0.78rem;
+      border-bottom: 1px solid var(--hdr-border);
+    }
+    .topbar-inner {
+      max-width: 1184px;
+      margin: 0 auto;
+      padding: 9px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .topbar-inner span,
+    .topbar-inner a {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: rgba(255, 255, 255, 0.86);
+      text-decoration: none;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+    .topbar-inner i {
+      color: var(--hdr-gold-bright);
+      font-size: 0.78rem;
+    }
+    .topbar-inner a {
+      color: var(--hdr-gold-bright);
+      font-weight: 700;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+    .topbar-inner a:hover {
+      color: #fff;
+      transform: translateX(2px);
+    }
+    .topbar-inner a i {
+      transition: transform 0.25s ease;
+    }
+    .topbar-inner a:hover i {
+      transform: translateX(3px);
+    }
+    .topbar-location {
+      opacity: 0.85;
+    }
+
+    /* ---------- SITE HEADER ---------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: saturate(180%) blur(10px);
+      border-bottom: 1px solid #eee8dc;
+      box-shadow: 0 4px 24px rgba(6, 20, 38, 0.06);
+      transition: box-shadow 0.3s ease, background 0.3s ease;
+    }
+    html[data-theme="dark"] .site-header {
+      background: rgba(7, 26, 49, 0.96);
+      border-bottom-color: #1f3348;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .nav-wrap {
+      max-width: 1184px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    /* ---------- BRAND ---------- */
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--hdr-navy) 0%, var(--hdr-navy-2) 100%);
+      color: var(--hdr-gold-bright);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      box-shadow: 0 6px 16px rgba(7, 26, 49, 0.25);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .brand:hover .brand-mark {
+      transform: rotate(-6deg) scale(1.06);
+      box-shadow: 0 10px 22px rgba(217, 173, 85, 0.35);
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .brand-copy strong {
+      font-family: var(--hdr-display);
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--hdr-navy);
+    }
+    .brand-copy small {
+      font-size: 0.68rem;
+      color: var(--hdr-muted);
+      letter-spacing: 0.04em;
+      font-weight: 500;
+    }
+    .brand-copy small b {
+      color: var(--hdr-gold-deep);
+      font-weight: 700;
+    }
+    html[data-theme="dark"] .brand-copy strong { color: #f5f1e8; }
+    html[data-theme="dark"] .brand-copy small { color: #a9b6c7; }
+    html[data-theme="dark"] .brand-copy small b { color: var(--hdr-gold-bright); }
+
+    /* ---------- MOBILE MENU BUTTON ---------- */
+    .mobile-menu-btn {
+      display: none;
+      border: 1px solid var(--hdr-border);
+      background: #fff;
+      color: var(--hdr-navy);
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mobile-menu-btn:hover {
+      background: var(--hdr-navy);
+      color: var(--hdr-gold-bright);
+      box-shadow: 0 6px 16px rgba(7, 26, 49, 0.25);
+    }
+    html[data-theme="dark"] .mobile-menu-btn {
+      background: #13243a;
+      color: #f5f1e8;
+      border-color: #263b54;
+    }
+
+    /* ---------- PRIMARY NAV ---------- */
+    .primary-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-link,
+    .nav-dropbtn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border: 0;
+      background: transparent;
+      color: var(--hdr-navy);
+      font-family: var(--hdr-body);
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+    .nav-link::after,
+    .nav-dropbtn::after {
+      content: '';
+      position: absolute;
+      left: 13px;
+      right: 13px;
+      bottom: 4px;
+      height: 2px;
+      background: var(--hdr-gold);
+      border-radius: 2px;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.3s cubic-bezier(.2,.8,.2,1);
+    }
+    .nav-link:hover,
+    .nav-dropbtn:hover {
+      color: var(--hdr-gold-deep);
+      background: rgba(217, 173, 85, 0.08);
+    }
+    .nav-link:hover::after,
+    .nav-dropbtn:hover::after {
+      transform: scaleX(1);
+    }
+    .nav-link:focus-visible,
+    .nav-dropbtn:focus-visible {
+      outline: 2px solid var(--hdr-gold);
+      outline-offset: 2px;
+    }
+    .nav-dropbtn i {
+      font-size: 0.62rem;
+      transition: transform 0.25s ease;
+    }
+    .nav-dropdown.open .nav-dropbtn i {
+      transform: rotate(180deg);
+    }
+
+    /* ---------- DROPDOWN ---------- */
+    .nav-dropdown {
+      position: relative;
+    }
+    .nav-dropdown-content {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      min-width: 230px;
+      background: #fff;
+      border: 1px solid #e6dfd1;
+      border-top: 3px solid var(--hdr-gold);
+      border-radius: 12px;
+      box-shadow: 0 18px 40px rgba(6, 20, 38, 0.16);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+      z-index: 950;
+    }
+    .nav-dropdown:hover .nav-dropdown-content,
+    .nav-dropdown.open .nav-dropdown-content {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .nav-dropdown-content a {
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: var(--hdr-navy);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.2s ease, color 0.2s ease, padding-left 0.2s ease;
+    }
+    .nav-dropdown-content a:hover {
+      background: rgba(217, 173, 85, 0.12);
+      color: var(--hdr-gold-deep);
+      padding-left: 16px;
+    }
+    html[data-theme="dark"] .nav-dropdown-content {
+      background: #13243a;
+      border-color: #263b54;
+      border-top-color: var(--hdr-gold);
+    }
+    html[data-theme="dark"] .nav-dropdown-content a { color: #e8ecf1; }
+    html[data-theme="dark"] .nav-dropdown-content a:hover {
+      background: rgba(217, 173, 85, 0.18);
+      color: var(--hdr-gold-bright);
+    }
+
+    /* ---------- GIVE BUTTON ---------- */
+    .nav-give {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      margin-left: 6px;
+      background: linear-gradient(135deg, var(--hdr-gold) 0%, var(--hdr-gold-bright) 100%);
+      color: var(--hdr-navy);
+      font-weight: 800;
+      font-size: 0.84rem;
+      border-radius: 999px;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(217, 173, 85, 0.35);
+      transition: transform 0.25s cubic-bezier(.2,.8,.2,1),
+                  box-shadow 0.35s ease,
+                  background 0.3s ease;
+      overflow: hidden;
+    }
+    .nav-give::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%);
+      transform: translateX(-120%);
+      transition: transform 0.7s ease;
+      pointer-events: none;
+    }
+    .nav-give:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(217, 173, 85, 0.5), 0 0 0 3px rgba(217, 173, 85, 0.18);
+    }
+    .nav-give:hover::before {
+      transform: translateX(120%);
+    }
+    .nav-give:active {
+      transform: translateY(0) scale(0.97);
+    }
+    .nav-give i {
+      font-size: 0.78rem;
+    }
+
+    /* ---------- THEME TOGGLE ---------- */
+    .theme-toggle {
+      width: 40px;
+      height: 40px;
+      margin-left: 6px;
+      border: 1px solid var(--hdr-border);
+      background: #fff;
+      color: var(--hdr-navy);
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92rem;
+      transition: transform 0.3s ease, background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .theme-toggle:hover {
+      transform: rotate(18deg) scale(1.08);
+      background: var(--hdr-navy);
+      color: var(--hdr-gold-bright);
+      box-shadow: 0 6px 18px rgba(7, 26, 49, 0.28);
+    }
+    .theme-toggle:active {
+      transform: scale(0.94);
+    }
+    html[data-theme="dark"] .theme-toggle {
+      background: #13243a;
+      color: #f5f1e8;
+      border-color: #263b54;
+    }
+    html[data-theme="dark"] .theme-toggle:hover {
+      background: var(--hdr-gold);
+      color: var(--hdr-navy);
+    }
+
+    /* ---------- DARK MODE NAV ---------- */
+    html[data-theme="dark"] .nav-link,
+    html[data-theme="dark"] .nav-dropbtn {
+      color: #e8ecf1;
+    }
+    html[data-theme="dark"] .nav-link:hover,
+    html[data-theme="dark"] .nav-dropbtn:hover {
+      color: var(--hdr-gold-bright);
+      background: rgba(217, 173, 85, 0.10);
+    }
+
+    /* ---------- MOBILE ---------- */
+    @media (max-width: 1040px) {
+      .mobile-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+      .primary-nav {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border-top: 1px solid #eee8dc;
+        box-shadow: 0 18px 36px rgba(6, 20, 38, 0.14);
+        padding: 14px 20px 22px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        display: none;
+      }
+      html[data-theme="dark"] .primary-nav {
+        background: #0d1d31;
+        border-top-color: #1f3348;
+      }
+      .primary-nav.is-open { display: flex; }
+      .nav-link,
+      .nav-dropbtn {
+        width: 100%;
+        justify-content: space-between;
+        padding: 12px 14px;
+        font-size: 0.92rem;
+        border-radius: 8px;
+      }
+      .nav-link::after,
+      .nav-dropbtn::after { display: none; }
+      .nav-dropdown-content {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        display: none;
+        box-shadow: none;
+        border: 0;
+        border-left: 3px solid var(--hdr-gold);
+        border-radius: 0;
+        padding: 4px 0 4px 12px;
+        margin: 2px 0 6px 8px;
+        background: transparent;
+      }
+      .nav-dropdown.open .nav-dropdown-content { display: flex; }
+      .nav-give {
+        justify-content: center;
+        margin: 8px 0 0;
+        width: 100%;
+      }
+      .theme-toggle {
+        margin: 10px 0 0;
+        width: 44px;
+        height: 44px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .nav-wrap { padding: 12px 18px; }
+      .topbar-inner { padding: 8px 18px; font-size: 0.72rem; gap: 8px; }
+      .brand-copy strong { font-size: 0.98rem; }
+      .brand-copy small { font-size: 0.62rem; }
+      .topbar-location { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
 </head>
 <body>
-<header>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="topbar">
+  <div class="topbar-inner">
+    <span><i class="fa-regular fa-clock"></i> Sabbath worship · Saturdays</span>
+    <span class="topbar-location"><i class="fa-solid fa-location-dot"></i> Kyanja, Kampala, Uganda</span>
+    <a href="/contact">Plan your visit <i class="fa-solid fa-arrow-right"></i></a>
+  </div>
+</div>
+<header class="site-header">
   <div class="nav-wrap">
-    <a href="/" class="brand">
-      <% if (settings && settings.logo_url) { %>
-        <img src="<%= settings.logo_url %>" alt="Bethel SDA Logo" />
+    <a href="/" class="brand" aria-label="Bethel SDA Church Kyanja home">
+      <% if (typeof settings !== 'undefined' && settings && settings.logo_url) { %>
+        <img src="<%= settings.logo_url %>" alt="Bethel SDA logo" />
+      <% } else { %>
+        <span class="brand-mark"><i class="fa-solid fa-dove"></i></span>
       <% } %>
-      <span>Bethel SDA</span> Kyanja
+      <span class="brand-copy"><strong>BETHEL</strong><small>Seventh-day Adventist Church <b>· Kyanja</b></small></span>
     </a>
-    <nav>
-      <a href="/">Home</a>
-      <div class="nav-dropdown" id="whoWeAreDropdown">
-        <button type="button" class="nav-dropbtn" aria-expanded="false">Who We Are ▾</button>
+    <button class="mobile-menu-btn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-navigation"><i class="fa-solid fa-bars"></i></button>
+    <nav id="primary-navigation" class="primary-nav" aria-label="Main navigation">
+      <a href="/" class="nav-link">Home</a>
+      <div class="nav-dropdown">
+        <button type="button" class="nav-dropbtn">Discover <i class="fa-solid fa-chevron-down"></i></button>
         <div class="nav-dropdown-content">
-          <a href="/about">About Us</a>
-          <a href="/about#beliefs">Our Story &amp; Beliefs</a>
-          <a href="/about#elders">Elder On Duty &amp; Elders</a>
-          <a href="/about#departments">Departmental Heads</a>
+          <a href="/about">About Bethel</a>
+          <a href="/about#beliefs">Our beliefs</a>
+          <a href="/elders">Church leadership</a>
+          <a href="/contact">Plan your visit</a>
         </div>
       </div>
-      <div class="nav-dropdown" id="ministriesDropdown">
-        <button type="button" class="nav-dropbtn" aria-expanded="false">Ministries ▾</button>
+      <div class="nav-dropdown">
+        <button type="button" class="nav-dropbtn">Ministries <i class="fa-solid fa-chevron-down"></i></button>
         <div class="nav-dropdown-content">
-          <a href="/ministries">All Ministries</a>
-          <a href="/deaconry">Deaconry Department</a>
-          <% if (typeof navMinistries !== 'undefined' && navMinistries.length > 0) { %>
-            <% navMinistries.forEach(m => { %>
-              <a href="/ministries#ministry-<%= m.id %>"><%= m.name %></a>
-            <% }) %>
-          <% } %>
+          <a href="/ministries">All ministries</a>
+          <a href="/deaconry">Deaconry department</a>
+          <% if (typeof navMinistries !== 'undefined' && Array.isArray(navMinistries)) { navMinistries.forEach(function(m) { %>
+            <a href="/ministries#ministry-<%= m.id %>"><%= m.name %></a>
+          <% }); } %>
         </div>
       </div>
-      <a href="/resources">Development &amp; Resources</a>
-      <a href="/media">Media</a>
-      <a href="/contact">Contact</a>
-      <a href="/tithe" class="nav-tithe">Tithe &amp; Offerings</a>
-      <a href="/admin/login" class="nav-admin">Leader Portal</a>
-      <button type="button" class="theme-toggle" id="themeBtn" onclick="toggleTheme()" title="Switch Theme">
-        <i class="fas fa-moon"></i>
-      </button>
+      <a href="/development" class="nav-link">Development</a>
+      <a href="/resources" class="nav-link">Resources</a>
+      <a href="/media" class="nav-link">Sermons &amp; media</a>
+      <a href="/events" class="nav-link">Events</a>
+      <a href="/contact" class="nav-link">Contact</a>
+      <a href="/tithe" class="nav-give"><i class="fa-solid fa-heart"></i> Give</a>
+      <button type="button" class="theme-toggle" id="themeBtn" aria-label="Toggle colour theme" title="Switch theme"><i class="fa-regular fa-moon"></i></button>
     </nav>
   </div>
 </header>
 <script>
-  function toggleTheme() {
-    const html = document.documentElement;
-    const isDark = html.getAttribute('data-theme') === 'dark';
-    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-    localStorage.setItem('bethel_theme', isDark ? 'light' : 'dark');
-  }
-  document.querySelectorAll('.nav-dropdown').forEach((drop) => {
-    const btn = drop.querySelector('.nav-dropbtn');
-    if (!btn) return;
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      drop.classList.toggle('open');
+  (function () {
+    const menuBtn = document.querySelector('.mobile-menu-btn');
+    const nav = document.getElementById('primary-navigation');
+    if (menuBtn && nav) {
+      menuBtn.addEventListener('click', function () {
+        const open = nav.classList.toggle('is-open');
+        menuBtn.setAttribute('aria-expanded', String(open));
+        menuBtn.innerHTML = open ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+      });
+    }
+    document.querySelectorAll('.nav-dropdown > .nav-dropbtn').forEach(function (btn) {
+      btn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        const parent = btn.closest('.nav-dropdown');
+        document.querySelectorAll('.nav-dropdown').forEach(function (item) { if (item !== parent) item.classList.remove('open'); });
+        parent.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(parent.classList.contains('open')));
+      });
     });
-  });
-  document.addEventListener('click', () => {
-    document.querySelectorAll('.nav-dropdown').forEach(d => d.classList.remove('open'));
-  });
+    document.addEventListener('click', function () {
+      document.querySelectorAll('.nav-dropdown').forEach(function (item) {
+        item.classList.remove('open');
+        const btn = item.querySelector('.nav-dropbtn'); if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    });
+    const themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) themeBtn.addEventListener('click', function () {
+      const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      try { localStorage.setItem('bethel_theme', dark ? 'dark' : 'light'); } catch (e) {}
+      themeBtn.innerHTML = dark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-regular fa-moon"></i>';
+    });
+  })();
 </script>

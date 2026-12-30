@@ -1,44 +1,352 @@
 <footer class="site-footer">
-  <div class="footer-grid">
-    <div class="footer-col">
-      <h4>Bethel SDA Church Kyanja</h4>
-      <p style="font-size: 0.92rem; line-height: 1.6;">
-        A welcoming Seventh-day Adventist community in Kyanja, Kampala, proclaiming the everlasting gospel of Jesus Christ.
-      </p>
+  <style>
+    /* ============================================================
+       FOOTER — editorial navy/gold to match the header + body
+       ============================================================ */
+    :root {
+      --ftr-navy: #071a31;
+      --ftr-navy-2: #0d2742;
+      --ftr-gold: #d9ad55;
+      --ftr-gold-bright: #efc66e;
+      --ftr-gold-deep: #a9822f;
+      --ftr-cream: #fbf8f1;
+      --ftr-muted: #a9b6c7;
+      --ftr-border: rgba(217, 173, 85, 0.22);
+      --ftr-display: 'Playfair Display', Georgia, serif;
+      --ftr-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .site-footer {
+      background: linear-gradient(180deg, var(--ftr-navy) 0%, #04101f 100%);
+      color: #e8ecf1;
+      font-family: var(--ftr-body);
+      margin-top: 60px;
+      border-top: 1px solid var(--ftr-border);
+      position: relative;
+      overflow: hidden;
+    }
+    .site-footer::before {
+      content: '';
+      position: absolute;
+      top: -120px;
+      right: -120px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 173, 85, 0.16) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ---------- MAIN GRID ---------- */
+    .footer-main {
+      max-width: 1184px;
+      margin: 0 auto;
+      padding: 64px 28px 44px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1.35fr;
+      gap: 42px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ---------- BRAND COLUMN ---------- */
+    .footer-brand-col p {
+      color: var(--ftr-muted);
+      font-size: 0.88rem;
+      line-height: 1.75;
+      margin: 16px 0 22px;
+      max-width: 340px;
+    }
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .footer-brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--ftr-gold) 0%, var(--ftr-gold-bright) 100%);
+      color: var(--ftr-navy);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 8px 20px rgba(217, 173, 85, 0.35);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .footer-brand:hover .footer-brand-mark {
+      transform: rotate(-6deg) scale(1.06);
+      box-shadow: 0 12px 26px rgba(217, 173, 85, 0.5);
+    }
+    .footer-brand strong {
+      display: block;
+      font-family: var(--ftr-display);
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #fff;
+      line-height: 1.1;
+    }
+    .footer-brand small {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--ftr-gold-bright);
+      letter-spacing: 0.04em;
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    /* ---------- SOCIAL ICONS ---------- */
+    .social-icons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    .social-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(217, 173, 85, 0.28);
+      color: var(--ftr-gold-bright);
+      font-size: 0.88rem;
+      text-decoration: none;
+      transition: transform 0.25s cubic-bezier(.2,.8,.2,1),
+                  background 0.25s ease,
+                  color 0.25s ease,
+                  box-shadow 0.25s ease,
+                  border-color 0.25s ease;
+    }
+    .social-icon:hover {
+      transform: translateY(-3px) scale(1.06);
+      background: var(--ftr-gold);
+      color: var(--ftr-navy);
+      border-color: var(--ftr-gold-bright);
+      box-shadow: 0 8px 20px rgba(217, 173, 85, 0.45);
+    }
+    .social-icon:active { transform: scale(0.95); }
+
+    /* ---------- LINK COLUMNS ---------- */
+    .footer-links-col h3,
+    .footer-contact-col h3 {
+      font-family: var(--ftr-display);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 16px;
+      letter-spacing: 0.01em;
+      position: relative;
+      padding-bottom: 10px;
+    }
+    .footer-links-col h3::after,
+    .footer-contact-col h3::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 34px;
+      height: 2px;
+      background: var(--ftr-gold);
+      border-radius: 2px;
+    }
+    .footer-links-col a {
+      display: block;
+      color: var(--ftr-muted);
+      font-size: 0.86rem;
+      font-weight: 500;
+      text-decoration: none;
+      padding: 6px 0 6px 0;
+      position: relative;
+      transition: color 0.22s ease, padding-left 0.22s ease;
+    }
+    .footer-links-col a::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 0;
+      height: 1px;
+      background: var(--ftr-gold);
+      transition: width 0.25s ease;
+    }
+    .footer-links-col a:hover {
+      color: var(--ftr-gold-bright);
+      padding-left: 14px;
+    }
+    .footer-links-col a:hover::before {
+      width: 9px;
+    }
+
+    /* ---------- CONTACT COLUMN ---------- */
+    .footer-contact-col p {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: var(--ftr-muted);
+      font-size: 0.85rem;
+      line-height: 1.65;
+      margin: 0 0 12px;
+    }
+    .footer-contact-col p i {
+      color: var(--ftr-gold-bright);
+      font-size: 0.85rem;
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+    .footer-map {
+      margin: 16px 0 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--ftr-border);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+    .footer-map iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      filter: grayscale(0.15) contrast(1.05);
+      transition: filter 0.3s ease;
+    }
+    .footer-map:hover iframe {
+      filter: grayscale(0) contrast(1);
+    }
+    .footer-directions {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ftr-gold-bright);
+      text-decoration: none;
+      padding: 7px 14px;
+      border: 1px solid var(--ftr-border);
+      border-radius: 999px;
+      background: rgba(217, 173, 85, 0.08);
+      transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .footer-directions:hover {
+      background: var(--ftr-gold);
+      color: var(--ftr-navy);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(217, 173, 85, 0.4);
+    }
+    .footer-directions i {
+      font-size: 0.72rem;
+    }
+
+    /* ---------- BOTTOM BAR ---------- */
+    .footer-bottom {
+      max-width: 1184px;
+      margin: 0 auto;
+      padding: 20px 28px 26px;
+      border-top: 1px solid var(--ftr-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--ftr-muted);
+      position: relative;
+      z-index: 1;
+    }
+    .footer-bottom span:last-of-type {
+      color: var(--ftr-gold-bright);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .footer-bottom a {
+      color: var(--ftr-gold-bright);
+      font-weight: 700;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--ftr-border);
+      background: rgba(217, 173, 85, 0.08);
+      transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+    }
+    .footer-bottom a:hover {
+      background: var(--ftr-gold);
+      color: var(--ftr-navy);
+      transform: translateY(-2px);
+    }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 980px) {
+      .footer-main {
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+      }
+    }
+    @media (max-width: 620px) {
+      .footer-main {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding: 48px 18px 32px;
+      }
+      .footer-bottom {
+        padding: 18px 18px 22px;
+        flex-direction: column;
+        text-align: center;
+        gap: 10px;
+      }
+      .footer-brand-col p { max-width: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .site-footer * { transition: none !important; animation: none !important; }
+    }
+  </style>
+
+  <div class="footer-main">
+    <div class="footer-brand-col">
+      <a href="/" class="footer-brand"><span class="footer-brand-mark"><i class="fa-solid fa-dove"></i></span><span><strong>BETHEL</strong><small>Seventh-day Adventist Church · Kyanja</small></span></a>
+      <p>A Christ-centred family growing in faith, sharing hope and serving our community as we look forward to the soon return of Jesus.</p>
       <div class="social-icons">
-        <a class="social-icon" target="_blank" href="<%= (settings && settings.facebook_url) || 'https://facebook.com' %>" title="Facebook"><i class="fab fa-facebook-f"></i></a>
-        <a class="social-icon" target="_blank" href="<%= (settings && settings.youtube_url) || 'https://youtube.com' %>" title="YouTube"><i class="fab fa-youtube"></i></a>
-        <a class="social-icon" target="_blank" href="<%= (settings && settings.instagram_url) || 'https://instagram.com' %>" title="Instagram"><i class="fab fa-instagram"></i></a>
-        <a class="social-icon" target="_blank" href="<%= (settings && settings.tiktok_url) || 'https://tiktok.com' %>" title="TikTok"><i class="fab fa-tiktok"></i></a>
-        <a class="social-icon" target="_blank" href="https://wa.me/<%= (settings && settings.pastor_whatsapp) || '256700000000' %>" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+        <a class="social-icon" target="_blank" rel="noopener" href="<%= (typeof settings !== 'undefined' && settings && settings.facebook_url) || 'https://facebook.com' %>" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a class="social-icon" target="_blank" rel="noopener" href="<%= (typeof settings !== 'undefined' && settings && settings.youtube_url) || 'https://youtube.com' %>" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+        <a class="social-icon" target="_blank" rel="noopener" href="<%= (typeof settings !== 'undefined' && settings && settings.instagram_url) || 'https://instagram.com' %>" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a class="social-icon" target="_blank" rel="noopener" href="<%= (typeof settings !== 'undefined' && settings && settings.tiktok_url) || 'https://tiktok.com' %>" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+        <a class="social-icon" target="_blank" rel="noopener" href="<%= (typeof settings !== 'undefined' && settings && settings.x_url) || 'https://x.com' %>" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
+        <a class="social-icon" target="_blank" rel="noopener" href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.pastor_whatsapp) || '256700000000' %>" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
       </div>
     </div>
-
-    <div class="footer-col">
-      <h4>Quick Links</h4>
-      <a href="/about">About Us &amp; Beliefs</a>
-      <a href="/elders">Pastoral Team &amp; Elders</a>
-      <a href="/departments">Ministries &amp; Departments</a>
-      <a href="/deaconry">Deaconry Department</a>
-      <a href="/media">Sermons &amp; Events</a>
-      <a href="/register">Member Registration</a>
-      <a href="/tithe">Tithe &amp; Offerings</a>
+    <div class="footer-links-col">
+      <h3>Explore Bethel</h3>
+      <a href="/about">About our church</a>
+      <a href="/about#beliefs">What we believe</a>
+      <a href="/elders">Our leadership</a>
+      <a href="/ministries">Ministries &amp; departments</a>
+      <a href="/deaconry">Deaconry department</a>
+      <a href="/development">Development</a>
     </div>
-
-    <div class="footer-col">
-      <h4>Find Us in Kyanja</h4>
-      <div style="border-radius: 10px; overflow: hidden; height: 185px; border: 1px solid rgba(255,255,255,0.2);">
-        <iframe
-          src="https://www.google.com/maps?q=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala&output=embed"
-          width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy">
-        </iframe>
-      </div>
+    <div class="footer-links-col">
+      <h3>Get Connected</h3>
+      <a href="/events">Upcoming events</a>
+      <a href="/media">Sermons &amp; livestream</a>
+      <a href="/resources">Resources</a>
+      <a href="/register">Membership registration</a>
+      <a href="/tithe">Tithe &amp; offerings</a>
+      <a href="/contact">Contact &amp; prayer</a>
+    </div>
+    <div class="footer-contact-col">
+      <h3>Come worship with us</h3>
+      <p><i class="fa-solid fa-location-dot"></i> Kisaasi–Kyanja Road, near Kyanja SDA, Kampala, Uganda</p>
+      <p><i class="fa-regular fa-calendar"></i> Sabbath worship every Saturday</p>
+      <div class="footer-map"><iframe title="Map showing Bethel SDA Church Kyanja" src="https://www.google.com/maps?q=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      <a class="footer-directions" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Bethel+Seventh+Day+Adventist+Church+Kyanja+Kampala">Get directions <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
     </div>
   </div>
-
-  <div class="footer-bottom">
-    &copy; <%= new Date().getFullYear() %> Bethel Seventh-day Adventist Church, Kyanja — Kampala, Uganda. All rights reserved.
-  </div>
+  <div class="footer-bottom"><span>&copy; 2027 Bethel Seventh-day Adventist Church, Kyanja.</span><span>Worship · Fellowship · Service</span><a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a></div>
 </footer>
 </body>
 </html>

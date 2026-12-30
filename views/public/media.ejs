@@ -1,83 +1,471 @@
 <%- include('../partials/header') %>
 
-<main class="container" style="text-align: center;">
-  <div class="section-header">
-    <h2>Events, Sermons &amp; Photos</h2>
-  </div>
+<%
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _flyers = (typeof flyers !== 'undefined' && Array.isArray(flyers)) ? flyers : [];
+  const _media = (typeof media !== 'undefined' && Array.isArray(media)) ? media : [];
+  const _galleries = (typeof galleries !== 'undefined' && Array.isArray(galleries)) ? galleries : [];
+  const rawWa = String(_settings.pastor_whatsapp || '256785138248').replace(/[^0-9]/g, '') || '256785138248';
 
-  <!-- EVENT FLYERS -->
-  <section style="margin-bottom: 48px;">
-    <h3 style="margin-bottom: 16px;">Event Flyers</h3>
-    <% if (!flyers || flyers.length === 0) { %>
-      <p style="color: var(--muted);">No active event flyers right now.</p>
-    <% } else { %>
-      <div class="centered-row">
-        <% flyers.forEach(f => { %>
-          <div class="simple-card media-card">
-            <img src="<%= f.image_url %>" alt="<%= f.title %>" class="flyer-img-fixed" />
-            <h4><%= f.title %></h4>
-            <% if (f.event_date) { %><span class="badge"><%= new Date(f.event_date).toDateString() %></span><% } %>
-            <% if (f.description) { %><p style="font-size: 0.86rem; color: var(--muted); margin-top: 6px;"><%= f.description %></p><% } %>
-          </div>
-        <% }) %>
+  const extractYoutubeId = function(row) {
+    if (row && row.embed_id) return String(row.embed_id).trim();
+    const url = String((row && row.youtube_url) || '');
+    const m = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+    return m ? m[1] : '';
+  };
+%>
+
+<style>
+  :root {
+    --med-navy: #071a31;
+    --med-navy-2: #0d2742;
+    --med-gold: #d9ad55;
+    --med-gold-bright: #efc66e;
+    --med-gold-deep: #a9822f;
+    --med-cream: #fbf8f1;
+    --med-surface: #ffffff;
+    --med-ink: #0f233c;
+    --med-muted: #556273;
+    --med-border: rgba(217, 173, 85, 0.28);
+    --med-display: 'Playfair Display', Georgia, serif;
+    --med-body: 'Inter', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  .med-page {
+    font-family: var(--med-body);
+    color: var(--med-ink);
+    background: var(--med-cream);
+    min-height: 60vh;
+  }
+
+  .med-hero {
+    background:
+      radial-gradient(circle at 85% 20%, rgba(239, 198, 110, 0.2), transparent 44%),
+      linear-gradient(135deg, var(--med-navy) 0%, var(--med-navy-2) 100%);
+    color: #ffffff;
+    padding: 72px 28px 64px;
+    border-bottom: 3px solid var(--med-gold);
+  }
+  .med-hero-inner {
+    max-width: 1184px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .med-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--med-gold-bright);
+    margin-bottom: 14px;
+  }
+  .med-hero h1 {
+    font-family: var(--med-display);
+    font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+    line-height: 1.12;
+    margin: 0 0 16px;
+    color: #ffffff;
+  }
+  .med-hero p {
+    margin: 0 0 26px;
+    color: rgba(255, 255, 255, 0.86);
+    line-height: 1.75;
+    max-width: 620px;
+  }
+  .med-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .med-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--med-gold) 0%, var(--med-gold-bright) 100%);
+    color: var(--med-navy);
+    font-weight: 800;
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+  .med-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(239, 198, 110, 0.55);
+    color: var(--med-gold-bright);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .med-stats {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--med-border);
+    border-radius: 16px;
+    padding: 24px;
+    display: grid;
+    gap: 14px;
+  }
+  .med-stats h2 {
+    font-family: var(--med-display);
+    color: var(--med-gold-bright);
+    font-size: 1.2rem;
+    margin: 0 0 4px;
+  }
+  .med-stat-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(239, 198, 110, 0.18);
+    font-size: 0.9rem;
+  }
+  .med-stat-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .med-stat-row span { color: rgba(255, 255, 255, 0.8); }
+  .med-stat-row strong { color: var(--med-gold-bright); font-family: var(--med-display); }
+
+  .med-container {
+    max-width: 1184px;
+    margin: 0 auto;
+    padding: 56px 28px 68px;
+  }
+  .med-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .med-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .med-filter-btn {
+    border: 1px solid var(--med-border);
+    background: var(--med-surface);
+    color: var(--med-navy);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .med-filter-btn.is-active,
+  .med-filter-btn:hover {
+    background: var(--med-navy);
+    color: var(--med-gold-bright);
+    border-color: var(--med-navy);
+  }
+  .med-search {
+    flex: 0 1 320px;
+    min-width: 240px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--med-border);
+    background: var(--med-surface);
+    color: var(--med-ink);
+    font-size: 0.88rem;
+  }
+
+  .med-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .med-card {
+    background: var(--med-surface);
+    border: 1px solid #e7e0d0;
+    border-top: 3px solid var(--med-gold);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 28px rgba(7, 26, 49, 0.06);
+  }
+  .med-video-wrap {
+    aspect-ratio: 16 / 9;
+    background: var(--med-navy);
+    position: relative;
+  }
+  .med-video-wrap iframe,
+  .med-video-wrap img {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+    display: block;
+  }
+  .med-card-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .med-badge {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(217, 173, 85, 0.16);
+    color: var(--med-gold-deep);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .med-card h3 {
+    font-family: var(--med-display);
+    font-size: 1.18rem;
+    color: var(--med-navy);
+    margin: 0 0 12px;
+    flex: 1;
+  }
+  .med-card-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .med-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--med-navy);
+    color: var(--med-gold-bright);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .med-section-head {
+    margin: 56px 0 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .med-section-head h2 {
+    font-family: var(--med-display);
+    font-size: 1.8rem;
+    color: var(--med-navy);
+    margin: 0;
+  }
+
+  .med-gallery-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .med-gallery-item {
+    background: var(--med-surface);
+    border: 1px solid #e7e0d0;
+    border-left: 4px solid var(--med-gold);
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .med-gallery-item h3 {
+    font-family: var(--med-display);
+    font-size: 1.12rem;
+    color: var(--med-navy);
+    margin: 4px 0 0;
+  }
+  .med-gallery-date {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--med-gold-deep);
+  }
+
+  html[data-theme="dark"] .med-page { background: #071526; color: #e8ecf1; }
+  html[data-theme="dark"] .med-filter-btn,
+  html[data-theme="dark"] .med-search,
+  html[data-theme="dark"] .med-card,
+  html[data-theme="dark"] .med-gallery-item { background: #13243a; border-color: #263b54; }
+  html[data-theme="dark"] .med-filter-btn.is-active,
+  html[data-theme="dark"] .med-filter-btn:hover { background: var(--med-gold); color: var(--med-navy); border-color: var(--med-gold); }
+  html[data-theme="dark"] .med-card h3,
+  html[data-theme="dark"] .med-section-head h2,
+  html[data-theme="dark"] .med-gallery-item h3 { color: #f5f1e8; }
+
+  @media (max-width: 980px) {
+    .med-hero-inner, .med-grid-3 { grid-template-columns: 1fr 1fr; }
+    .med-gallery-list { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .med-hero { padding: 52px 18px 46px; }
+    .med-container { padding: 42px 18px 56px; }
+    .med-hero-inner, .med-grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+
+<main id="main-content" class="med-page">
+  <section class="med-hero">
+    <div class="med-hero-inner">
+      <div>
+        <div class="med-eyebrow"><i class="fa-solid fa-play-circle"></i> Sermons &amp; Media</div>
+        <h1>Sabbath Messages, Livestreams &amp; Photo Albums</h1>
+        <p>
+          Catch up on recent sermons, featured broadcasts, event flyers, and Google Drive Sabbath photo galleries from Bethel SDA Church Kyanja.
+        </p>
+        <div class="med-actions">
+          <a class="med-btn-gold" href="/events"><i class="fa-regular fa-calendar"></i> Upcoming Events</a>
+          <a class="med-btn-ghost" href="<%= _settings.youtube_url || 'https://youtube.com' %>" target="_blank" rel="noopener">
+            <i class="fa-brands fa-youtube"></i> YouTube Channel
+          </a>
+        </div>
       </div>
-    <% } %>
+
+      <aside class="med-stats">
+        <h2>Media Library</h2>
+        <div class="med-stat-row"><span>Sermons &amp; Clips</span><strong><%= _media.length %></strong></div>
+        <div class="med-stat-row"><span>Active Flyers</span><strong><%= _flyers.length %></strong></div>
+        <div class="med-stat-row"><span>Photo Albums</span><strong><%= _galleries.length %></strong></div>
+      </aside>
+    </div>
   </section>
 
-  <!-- SERMONS & PLAYLISTS -->
-  <section style="margin-bottom: 48px;">
-    <h3 style="margin-bottom: 16px;">Sermons &amp; Playlists</h3>
-    <% if (!media || media.length === 0) { %>
-      <p style="color: var(--muted);">No sermons or playlists published yet.</p>
-    <% } else { %>
-      <div class="centered-row">
-        <% media.forEach(item => { %>
-          <div class="simple-card video-card">
-            <div class="video-box">
-              <% if (item.category === 'Playlist') { %>
-                <iframe src="https://www.youtube.com/embed/videoseries?list=<%= item.embed_id %>" allowfullscreen></iframe>
-              <% } else { %>
-                <iframe src="https://www.youtube.com/embed/<%= item.embed_id %>" allowfullscreen></iframe>
-              <% } %>
-            </div>
-            <span class="badge"><%= item.category %></span>
-            <h4 style="margin-top: 6px;"><%= item.title %></h4>
-          </div>
-        <% }) %>
+  <section class="med-container">
+    <div class="med-toolbar">
+      <div class="med-filters" role="tablist" aria-label="Filter sermons and media">
+        <button type="button" class="med-filter-btn is-active" data-filter="all">All</button>
+        <button type="button" class="med-filter-btn" data-filter="sermon">Sermons</button>
+        <button type="button" class="med-filter-btn" data-filter="music">Music &amp; Choir</button>
+        <button type="button" class="med-filter-btn" data-filter="featured">Featured</button>
       </div>
-    <% } %>
-  </section>
+      <input type="search" id="medSearch" class="med-search" placeholder="Search sermons or topics..." aria-label="Search sermons and media" />
+    </div>
 
-  <!-- SABBATH PHOTO ALBUMS (GOOGLE DRIVE GRID EMBED) -->
-  <section>
-    <h3 style="margin-bottom: 16px;">Sabbath Photo Albums</h3>
-    <% if (!galleries || galleries.length === 0) { %>
-      <p style="color: var(--muted);">No photo albums published yet.</p>
-    <% } else { %>
-      <div class="centered-row">
-        <% galleries.forEach(g => { %>
-          <div class="simple-card album-card">
-            <h4><%= g.title %></h4>
-            <p style="color: var(--muted); font-size: 0.85rem; margin: 4px 0 12px;">
-              <%= new Date(g.sabbath_date).toDateString() %>
-            </p>
-            <% if (g.drive_folder_id) { %>
-              <div class="drive-frame-wrap">
-                <iframe
-                  src="https://drive.google.com/embeddedfolderview?id=<%= g.drive_folder_id %>#grid"
-                  title="<%= g.title %>"
-                  loading="lazy">
-                </iframe>
+    <div class="med-grid-3" id="medGrid">
+      <% _media.forEach(function(row) {
+        const ytId = extractYoutubeId(row);
+        const cat = String(row.category || 'Sermon');
+        const catLower = cat.toLowerCase();
+        const key = row.featured ? 'featured' : (catLower.includes('music') || catLower.includes('choir') ? 'music' : 'sermon');
+        const blob = ((row.title || '') + ' ' + cat).toLowerCase();
+      %>
+        <article class="med-card" data-category="<%= key %>" data-search="<%= blob %>">
+          <div class="med-video-wrap">
+            <% if (ytId) { %>
+              <iframe
+                src="https://www.youtube.com/embed/<%= ytId %>"
+                title="<%= row.title || 'Bethel SDA Sermon' %>"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            <% } else { %>
+              <div style="height:100%;display:grid;place-items:center;color:var(--med-gold-bright);font-size:2rem;">
+                <i class="fa-solid fa-film"></i>
               </div>
             <% } %>
-            <a href="<%= g.drive_folder_url %>" target="_blank" rel="noopener" class="btn btn-gold btn-sm">
-              Open Full Google Drive Album
+          </div>
+          <div class="med-card-body">
+            <span class="med-badge"><%= row.featured ? 'Featured · ' + cat : cat %></span>
+            <h3><%= row.title || 'Untitled Broadcast' %></h3>
+            <div class="med-card-actions">
+              <% if (row.youtube_url) { %>
+                <a class="med-link" href="<%= row.youtube_url %>" target="_blank" rel="noopener">
+                  Watch on YouTube <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+              <% } %>
+            </div>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+
+    <% if (_flyers.length > 0) { %>
+      <div class="med-section-head">
+        <h2>Event Flyers</h2>
+        <a class="med-link" href="/events">All Events</a>
+      </div>
+      <div class="med-grid-3">
+        <% _flyers.forEach(function(flyer) { %>
+          <article class="med-card">
+            <div class="med-video-wrap">
+              <% if (flyer.image_url) { %>
+                <img src="<%= flyer.image_url %>" alt="<%= flyer.title || 'Event flyer' %>" loading="lazy" />
+              <% } %>
+            </div>
+            <div class="med-card-body">
+              <span class="med-badge"><%= flyer.event_date || 'Upcoming' %></span>
+              <h3><%= flyer.title || 'Church Event' %></h3>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+
+    <% if (_galleries.length > 0) { %>
+      <div class="med-section-head">
+        <h2>Sabbath Photo Albums</h2>
+      </div>
+      <div class="med-gallery-list">
+        <% _galleries.forEach(function(album) {
+          const folderUrl = album.drive_folder_url || ('https://drive.google.com/drive/folders/' + (album.drive_folder_id || ''));
+        %>
+          <div class="med-gallery-item">
+            <div>
+              <div class="med-gallery-date"><%= album.sabbath_date || 'Sabbath Gallery' %></div>
+              <h3><%= album.title || 'Photo Album' %></h3>
+            </div>
+            <a class="med-link" href="<%= folderUrl %>" target="_blank" rel="noopener">
+              Open Drive <i class="fa-solid fa-arrow-up-right-from-square"></i>
             </a>
           </div>
-        <% }) %>
+        <% }); %>
       </div>
     <% } %>
   </section>
 </main>
+
+<script>
+  (function () {
+    const btns = Array.from(document.querySelectorAll('.med-filter-btn'));
+    const cards = Array.from(document.querySelectorAll('#medGrid .med-card'));
+    const search = document.getElementById('medSearch');
+    let active = 'all';
+
+    function runFilter() {
+      const q = String(search ? search.value : '').trim().toLowerCase();
+      cards.forEach(function (card) {
+        const cat = card.getAttribute('data-category');
+        const blob = card.getAttribute('data-search') || '';
+        const ok = (active === 'all' || cat === active) && (!q || blob.includes(q));
+        card.style.display = ok ? '' : 'none';
+      });
+    }
+
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        active = btn.getAttribute('data-filter') || 'all';
+        btns.forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        runFilter();
+      });
+    });
+
+    if (search) search.addEventListener('input', runFilter);
+  })();
+</script>
 
 <%- include('../partials/footer') %>

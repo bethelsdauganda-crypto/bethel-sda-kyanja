@@ -1,85 +1,564 @@
-<%- include('../partials/header') %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof title !== 'undefined' ? title : 'Treasury Portal | Bethel SDA Kyanja' %></title>
+  <style>
+    :root {
+      --trs-bg: #eef4f0;
+      --trs-card: #ffffff;
+      --trs-ink: #0f172a;
+      --trs-muted: #475569;
+      --trs-border: #cbd5e1;
+      --trs-grid: #94a3b8;
+      --trs-green: #14532d;
+      --trs-green-2: #166534;
+      --trs-gold: #d4a017;
+      --trs-gold-dark: #b4840b;
+      --trs-stripe: #f8fafc;
+      --trs-total: #ecfdf5;
+      --trs-danger: #dc2626;
+      --trs-ok-bg: #dcfce7;
+      --trs-ok-ink: #166534;
+    }
 
-<main class="container" style="max-width: 1180px; margin: 0 auto; padding: 24px 16px;">
-  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
-    <div>
-      <h1 style="font-size: 1.6rem;">Treasury Portal</h1>
-      <p style="color: var(--muted); font-size: 0.9rem;">Manage Mobile Money merchant codes and review submitted tithe &amp; offering envelopes.</p>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--trs-bg);
+      color: var(--trs-ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #052e16 0%, #14532d 65%, #166534 100%);
+      color: #fff;
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 4px solid var(--trs-gold);
+      box-shadow: 0 2px 10px rgba(5, 46, 22, 0.25);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #fff;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--trs-gold);
+      color: #052e16;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+    }
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.92);
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-weight: 600;
+    }
+    .nav-links a:hover { background: rgba(255, 255, 255, 0.14); }
+    .nav-logout {
+      background: var(--trs-danger) !important;
+      color: #fff !important;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1640px;
+      margin: 24px auto;
+      padding: 0 20px 44px;
+      flex: 1;
+    }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .page-header h1 { font-size: 1.8rem; color: var(--trs-green); }
+    .page-header p { color: var(--trs-muted); font-size: 0.92rem; margin-top: 4px; }
+
+    .alert-ok {
+      background: var(--trs-ok-bg);
+      color: var(--trs-ok-ink);
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--trs-card);
+      border: 1px solid var(--trs-border);
+      border-top: 3px solid var(--trs-gold);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi-card small {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--trs-muted);
+      text-transform: uppercase;
+    }
+    .kpi-card strong {
+      font-size: 0.98rem;
+      color: var(--trs-green);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 7px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+    }
+    .btn-gold { background: var(--trs-gold); color: #052e16; }
+    .btn-gold:hover { background: var(--trs-gold-dark); color: #fff; }
+    .btn-excel { background: var(--trs-green-2); color: #fff; }
+    .btn-excel:hover { background: var(--trs-green); }
+
+    .card {
+      background: var(--trs-card);
+      border: 1px solid var(--trs-border);
+      border-top: 3px solid var(--trs-green);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 39, 68, 0.05);
+    }
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--trs-green);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .codes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) auto;
+      gap: 14px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--trs-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--trs-border);
+      border-radius: 7px;
+      font-size: 0.92rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 11px;
+      border: 1px solid var(--trs-border);
+      border-radius: 6px;
+      font-size: 0.86rem;
+      background: #fff;
+    }
+
+    .excel-wrap {
+      overflow-x: auto;
+      border: 1.5px solid var(--trs-grid);
+      border-radius: 6px;
+      background: #fff;
+    }
+    table.excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      font-variant-numeric: tabular-nums;
+      min-width: 2450px;
+    }
+    table.excel-table thead th {
+      background: linear-gradient(180deg, var(--trs-green-2) 0%, var(--trs-green) 100%);
+      color: #fff;
+      font-weight: 700;
+      padding: 10px 9px;
+      border: 1px solid #0f3d22;
+      position: sticky;
+      top: 0;
+      white-space: nowrap;
+      text-align: left;
+    }
+    table.excel-table thead th.num,
+    table.excel-table tbody td.num,
+    table.excel-table tfoot td.num { text-align: right; }
+    table.excel-table tbody td {
+      padding: 8px 9px;
+      border: 1px solid var(--trs-border);
+      white-space: nowrap;
+    }
+    table.excel-table tbody tr:nth-child(even) td { background: var(--trs-stripe); }
+    table.excel-table tbody tr:hover td { background: #fef9c3; }
+    table.excel-table tfoot td {
+      padding: 10px 9px;
+      border: 1px solid var(--trs-grid);
+      background: var(--trs-total);
+      font-weight: 800;
+      color: var(--trs-green);
+    }
+    .msg-pill {
+      display: inline-block;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background: #f1f5f9;
+      border: 1px solid var(--trs-border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.77rem;
+    }
+    .custom-reason {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--trs-muted);
+      font-weight: 600;
+      margin-top: 2px;
+      text-align: right;
+    }
+
+    footer {
+      background: #052e16;
+      color: rgba(255, 255, 255, 0.85);
+      padding: 20px 24px;
+      font-size: 0.84rem;
+    }
+    .footer-inner {
+      max-width: 1640px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <%
+    const safeCodes = (typeof codes !== 'undefined' && codes) ? codes : {};
+    const mtnVal = safeCodes.mtn_code || (typeof mtnMerchant !== 'undefined' ? mtnMerchant : '54096340');
+    const airtelVal = safeCodes.airtel_code || (typeof airtelMerchant !== 'undefined' ? airtelMerchant : 'Coming Soon');
+    const rows = Array.isArray(typeof envelopes !== 'undefined' ? envelopes : null)
+      ? envelopes
+      : (Array.isArray(typeof tithes !== 'undefined' ? tithes : null) ? tithes : []);
+    const fmt = (n) => Number(n || 0).toLocaleString('en-UG');
+    const num = (r, key) => Number(r && r[key] !== undefined && r[key] !== null && r[key] !== '' ? r[key] : 0) || 0;
+
+    const ENVELOPE_ITEMS = [
+      { key: 'tithe_amount', label: 'Tithe' },
+      { key: 'camp_meeting_offering', label: 'Camp Meeting Offering' },
+      { key: 'thirteenth_sabbath', label: '13th Sabbath' },
+      { key: 'prime_radio', label: 'Prime Radio' },
+      { key: 'hope_channel', label: 'Hope Channel' },
+      { key: 'kireka_hospital', label: 'Kireka Hospital' },
+      { key: 'sabbath_school', label: 'Sabbath School' },
+      { key: 'thanksgiving', label: 'Thanksgiving' },
+      { key: 'divine_offering', label: 'Divine Offering' },
+      { key: 'local_church_building', label: 'Local Church Building' },
+      { key: 'lunch_offering', label: 'Lunch Offering' },
+      { key: 'social_welfare', label: 'Social Welfare' },
+      { key: 'camp_meeting_exp', label: 'Camp Meeting Exp.' },
+      { key: 'evangelism', label: 'Evangelism' },
+      { key: 'other_custom_1_amount', label: 'Other Custom 1', labelKey: 'other_custom_1_label' },
+      { key: 'other_custom_2_amount', label: 'Other Custom 2', labelKey: 'other_custom_2_label' },
+      { key: 'other_custom_3_amount', label: 'Other Custom 3', labelKey: 'other_custom_3_label' }
+    ];
+
+    const colTotals = {};
+    ENVELOPE_ITEMS.forEach((item) => {
+      colTotals[item.key] = rows.reduce((acc, r) => acc + num(r, item.key), 0);
+    });
+    const grandTotal = ENVELOPE_ITEMS.reduce((acc, item) => acc + colTotals[item.key], 0);
+  %>
+
+  <header class="topbar">
+    <a class="brand" href="/admin/treasury">
+      <span class="brand-badge">Treasury Portal</span>
+      <span>Bethel SDA Kyanja</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/tithe" target="_blank" rel="noopener">Open Public Envelope</a>
+      <a href="/admin/logout" class="nav-logout">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Treasury Portal</h1>
+        <p>Manage Mobile Money merchant codes and review every envelope line item separately (no items combined).</p>
+      </div>
     </div>
-    <a href="/admin/logout" class="btn btn-danger btn-sm">Logout</a>
-  </div>
 
-  <!-- EDITABLE MOMO MERCHANT CODES -->
-  <div class="card" style="margin-bottom: 24px;">
-    <h3 style="color: var(--gold); margin-bottom: 8px;">Mobile Money Merchant Codes</h3>
     <% if (typeof codesSaved !== 'undefined' && codesSaved) { %>
-      <p style="color: #2e7d32; font-weight: 700; margin-bottom: 10px;">Merchant codes updated successfully!</p>
+      <div class="alert-ok">Mobile Money merchant codes saved and synced to the public Tithe &amp; Offerings page.</div>
     <% } %>
-    <form action="/admin/treasury/codes" method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end;">
-      <div class="form-group" style="margin-bottom: 0;">
-        <label>MTN MoMo Merchant Code</label>
-        <input type="text" name="mtn_merchant_code" value="<%= (settings && settings.mtn_merchant_code) || mtnMerchant || '' %>" required />
-      </div>
-      <div class="form-group" style="margin-bottom: 0;">
-        <label>Airtel Money Merchant Code</label>
-        <input type="text" name="airtel_merchant_code" value="<%= (settings && settings.airtel_merchant_code) || airtelMerchant || '' %>" required />
-      </div>
-      <button type="submit" class="btn btn-gold btn-sm">Save MoMo Codes</button>
-    </form>
-  </div>
 
-  <!-- SUBMITTED ENVELOPES -->
-  <div class="card" style="overflow-x: auto;">
-    <h3 style="color: var(--gold); margin-bottom: 12px;">Recent Tithe &amp; Offering Envelopes</h3>
-    <% if (!tithes || tithes.length === 0) { %>
-      <p style="color: var(--muted);">No envelopes submitted yet.</p>
-    <% } else { %>
-      <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
-        <thead>
-          <tr style="border-bottom: 2px solid var(--border); text-align: left;">
-            <th style="padding: 8px;">Date</th>
-            <th style="padding: 8px;">Donor</th>
-            <th style="padding: 8px;">Phone</th>
-            <th style="padding: 8px;">Method</th>
-            <th style="padding: 8px;">Ref ID</th>
-            <th style="padding: 8px; text-align: right;">Tithe</th>
-            <th style="padding: 8px; text-align: right;">Building</th>
-            <th style="padding: 8px; text-align: right;">Other</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% tithes.forEach(t => {
-            const otherSum =
-              (Number(t.camp_meeting_offering) || 0) +
-              (Number(t.thirteenth_sabbath) || 0) +
-              (Number(t.prime_radio) || 0) +
-              (Number(t.hope_channel) || 0) +
-              (Number(t.kireka_hospital) || 0) +
-              (Number(t.sabbath_school) || 0) +
-              (Number(t.thanksgiving) || 0) +
-              (Number(t.divine_offering) || 0) +
-              (Number(t.lunch_offering) || 0) +
-              (Number(t.social_welfare) || 0) +
-              (Number(t.evangelism) || 0) +
-              (Number(t.other_custom_1_amount) || 0) +
-              (Number(t.other_custom_2_amount) || 0) +
-              (Number(t.other_custom_3_amount) || 0);
-          %>
-            <tr style="border-bottom: 1px solid var(--border);">
-              <td style="padding: 8px;"><%= t.sabbath_date || '' %></td>
-              <td style="padding: 8px;"><strong><%= t.donor_name %></strong></td>
-              <td style="padding: 8px;"><%= t.donor_phone || '-' %></td>
-              <td style="padding: 8px;"><%= t.payment_method || '-' %></td>
-              <td style="padding: 8px;"><code><%= t.transaction_ref || '-' %></code></td>
-              <td style="padding: 8px; text-align: right;"><%= (Number(t.tithe_amount) || 0).toLocaleString() %></td>
-              <td style="padding: 8px; text-align: right;"><%= (Number(t.local_church_building) || 0).toLocaleString() %></td>
-              <td style="padding: 8px; text-align: right;"><%= otherSum.toLocaleString() %></td>
+    <section class="kpi-grid" aria-label="Separate envelope item totals">
+      <% ENVELOPE_ITEMS.forEach((item) => { %>
+        <div class="kpi-card">
+          <small><%= item.label %></small>
+          <strong id="kpi-<%= item.key %>">UGX <%= fmt(colTotals[item.key]) %></strong>
+        </div>
+      <% }) %>
+      <div class="kpi-card" style="border-top-color: var(--trs-green);">
+        <small>Grand Total</small>
+        <strong id="kpi-grand">UGX <%= fmt(grandTotal) %></strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Mobile Money Merchant Codes</span>
+      </div>
+      <form class="codes-grid" action="/admin/treasury/codes" method="POST">
+        <div class="field">
+          <label for="mtnCode">MTN MoMo Merchant Code</label>
+          <input id="mtnCode" name="mtn_merchant_code" type="text" value="<%= mtnVal %>" />
+        </div>
+        <div class="field">
+          <label for="airtelCode">Airtel Money Merchant Code</label>
+          <input id="airtelCode" name="airtel_merchant_code" type="text" value="<%= airtelVal %>" />
+        </div>
+        <button type="submit" class="btn btn-gold">Save MoMo Codes</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Recent Tithe &amp; Offering Envelopes (Uncombined Itemized Ledger)</span>
+        <button type="button" class="btn btn-excel" onclick="exportEnvelopesCsv()">Export Excel (.CSV)</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="envSearch" placeholder="Search donor, reg no, phone, reason, or ref..." oninput="filterEnvelopes()" />
+        <select id="envMethod" onchange="filterEnvelopes()">
+          <option value="">All Methods</option>
+          <option value="MTN MoMo Merchant">MTN MoMo Merchant</option>
+          <option value="Airtel Money Merchant">Airtel Money Merchant</option>
+          <option value="Cash">Cash</option>
+          <option value="Envelope">Envelope</option>
+        </select>
+        <input type="date" id="envDate" onchange="filterEnvelopes()" />
+      </div>
+
+      <div class="excel-wrap">
+        <table class="excel-table" id="envelopesTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Donor</th>
+              <th>Reg No</th>
+              <th>Phone</th>
+              <th>Method</th>
+              <th>Confirmation / Ref</th>
+              <% ENVELOPE_ITEMS.forEach((item) => { %>
+                <th class="num"><%= item.label %></th>
+              <% }) %>
+              <th class="num">Row Total</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    <% } %>
-  </div>
-</main>
+          </thead>
+          <tbody id="envelopesBody">
+            <% if (!rows.length) { %>
+              <tr>
+                <td colspan="<%= 7 + ENVELOPE_ITEMS.length %>" style="text-align:center; padding:22px; color:#64748b;">
+                  No envelopes submitted yet.
+                </td>
+              </tr>
+            <% } %>
+            <% rows.forEach((r) => {
+              const dateStr = r.sabbath_date || r.submitted_date || r.date || '-';
+              const phoneStr = r.donor_phone || r.phone || '-';
+              const methodStr = r.payment_method || r.method || '-';
+              const msg = r.transaction_ref || r.confirmation_message || r.sms_raw || '-';
+              const customReasons = [r.other_custom_1_label, r.other_custom_2_label, r.other_custom_3_label].filter(Boolean).join(' ');
+              const rowTotal = ENVELOPE_ITEMS.reduce((sum, item) => sum + num(r, item.key), 0);
+            %>
+              <tr
+                data-date="<%= dateStr %>"
+                data-method="<%= methodStr %>"
+                data-search="<%= `${r.donor_name || ''} ${r.reg_no || ''} ${phoneStr} ${msg} ${customReasons}`.toLowerCase() %>"
+              >
+                <td><%= dateStr %></td>
+                <td><strong><%= r.donor_name || 'Anonymous' %></strong></td>
+                <td><%= r.reg_no || '-' %></td>
+                <td><%= phoneStr %></td>
+                <td><%= methodStr %></td>
+                <td><span class="msg-pill" title="<%= msg %>"><%= msg %></span></td>
+                <% ENVELOPE_ITEMS.forEach((item) => {
+                  const val = num(r, item.key);
+                  const customReason = item.labelKey && r[item.labelKey] ? String(r[item.labelKey]).trim() : '';
+                %>
+                  <td class="num" data-key="<%= item.key %>" data-val="<%= val %>" title="<%= customReason ? `${item.label}: ${customReason}` : item.label %>">
+                    <span><%= fmt(val) %></span>
+                    <% if (customReason) { %>
+                      <span class="custom-reason"><%= customReason %></span>
+                    <% } %>
+                  </td>
+                <% }) %>
+                <td class="num" data-key="row_total" data-val="<%= rowTotal %>"><strong><%= fmt(rowTotal) %></strong></td>
+              </tr>
+            <% }) %>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6">TOTAL (UGX)</td>
+              <% ENVELOPE_ITEMS.forEach((item) => { %>
+                <td class="num" id="tot-<%= item.key %>"><%= fmt(colTotals[item.key]) %></td>
+              <% }) %>
+              <td class="num" id="tot-grand"><%= fmt(grandTotal) %></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
 
-<%- include('../partials/footer') %>
+  <footer>
+    <div class="footer-inner">
+      <div><strong>BETHEL SDA CHURCH KYANJA</strong> — Kyanja, Kampala, Uganda</div>
+      <div>Standalone Treasury Ledger · Every Envelope Item Separate</div>
+    </div>
+  </footer>
+
+  <script>
+    const ENVELOPE_KEYS = [
+      'tithe_amount',
+      'camp_meeting_offering',
+      'thirteenth_sabbath',
+      'prime_radio',
+      'hope_channel',
+      'kireka_hospital',
+      'sabbath_school',
+      'thanksgiving',
+      'divine_offering',
+      'local_church_building',
+      'lunch_offering',
+      'social_welfare',
+      'camp_meeting_exp',
+      'evangelism',
+      'other_custom_1_amount',
+      'other_custom_2_amount',
+      'other_custom_3_amount'
+    ];
+
+    function filterEnvelopes() {
+      const q = (document.getElementById('envSearch').value || '').trim().toLowerCase();
+      const method = document.getElementById('envMethod').value;
+      const dateVal = document.getElementById('envDate').value;
+
+      const sums = Object.fromEntries(ENVELOPE_KEYS.map((k) => [k, 0]));
+      let grand = 0;
+
+      document.querySelectorAll('#envelopesBody tr[data-search]').forEach((tr) => {
+        const show =
+          (!q || tr.dataset.search.includes(q)) &&
+          (!method || tr.dataset.method === method) &&
+          (!dateVal || tr.dataset.date === dateVal);
+        tr.style.display = show ? '' : 'none';
+
+        if (show) {
+          ENVELOPE_KEYS.forEach((k) => {
+            const cell = tr.querySelector(`td[data-key="${k}"]`);
+            sums[k] += Number(cell?.dataset.val || 0);
+          });
+          const totalCell = tr.querySelector('td[data-key="row_total"]');
+          grand += Number(totalCell?.dataset.val || 0);
+        }
+      });
+
+      const fmt = (n) => Number(n || 0).toLocaleString('en-UG');
+      ENVELOPE_KEYS.forEach((k) => {
+        const totEl = document.getElementById(`tot-${k}`);
+        const kpiEl = document.getElementById(`kpi-${k}`);
+        if (totEl) totEl.textContent = fmt(sums[k]);
+        if (kpiEl) kpiEl.textContent = `UGX ${fmt(sums[k])}`;
+      });
+      document.getElementById('tot-grand').textContent = fmt(grand);
+      document.getElementById('kpi-grand').textContent = `UGX ${fmt(grand)}`;
+    }
+
+    function exportEnvelopesCsv() {
+      const rows = Array.from(document.querySelectorAll('#envelopesTable tr'));
+      const csv = rows
+        .filter((tr) => tr.style.display !== 'none')
+        .map((tr) =>
+          Array.from(tr.querySelectorAll('th, td'))
+            .map((cell) => {
+              const text = cell.textContent.replace(/\s+/g, ' ').trim();
+              return `"${text.replace(/"/g, '""')}"`;
+            })
+            .join(',')
+        )
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bethel-treasury-envelopes-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
